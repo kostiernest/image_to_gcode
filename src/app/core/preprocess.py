@@ -131,7 +131,7 @@ def prepare_image_for_vectorization(image: NDArray, image_type: ImageTypes, max_
     if blur_value > 0:
         g_image = cv2.GaussianBlur(g_image, (blur_value, blur_value), 0)
 
-    # Binarizing image
+    # Binarization of  image
     image = binarize_image(g_image, image_type)
 
     return image

@@ -1,10 +1,12 @@
 """
-Module for everything that goes with analyzing vector part after image vectorizing.
+Module for everything that goes with analyzing vector part after image vectorization.
 """
 from logging import Logger, getLogger
 from numpy.typing import NDArray
+from numpy.linalg import norm
 from shapely.geometry import Polygon
 from app.core.printer_config import get_work_area_without_margins
+from app.core.vectorization import get_vector_parts_from_curves
 from app.dt_classes import PrinterConfiguration, VectorPart, AnalyzedVectorPart
 from app.enums import ImageFittingModes
 
@@ -47,6 +49,44 @@ def get_ratio_mm_px(image: NDArray, printer_config: PrinterConfiguration, fittin
         raise ValueError("Ratio suppose to be greater than 0.")
 
     return ratio
+
+def is_vector_part_closed(v_points: NDArray, tolerance: float = 1e-6) -> bool:
+    """
+    Controls if the part's polyline is close with given tolerance.
+    Args:
+        v_points(NDArray): Points of the vector part.
+        tolerance(float): Tolerance.
+
+    Returns:
+        bool: True if the vector part is close with given tolerance.
+    """
+
+    # Because it is impossible with less than three points.
+    if len(v_points) < 3:
+        return False
+
+    diff: float = norm(v_points[0] - v_points[-1])
+
+    if diff <= tolerance:
+        return True
+
+    return False
+
+def get_vector_part_center_point(part: VectorPart, is_closed: bool) -> tuple[float, float]:
+    """
+    Get center point of the vector part.
+    Args:
+        part(VectorPart): Vector part.
+        is_closed(bool): True if the vector part is closed. Otherwise, False.
+
+    Returns:
+        tuple[float, float]: Center point of the vector part.
+
+    """
+
+    # If vector part is not closed we use specif approach to get its center point
+    if not is_closed:
+
 
 
 def analyze_vector_parts(vector_parts: list[VectorPart],
@@ -108,12 +148,19 @@ def analyze_vector_parts(vector_parts: list[VectorPart],
         if length_mm > 0.0 and printer_config.a_draw_mm_s > 0.0:
             draw_time_s = float(length_mm / printer_config.a_draw_mm_s + up_down_total_time_s)
 
+        # Deciding if it closed or not
+        is_closed: bool = is_vector_part_closed(part.points)
+
+        # Getting center point of this vector part
+        center_mm: tuple[float, float] = get_vector_part_center_point(part, is_closed)
+
         analyzed_part: AnalyzedVectorPart = AnalyzedVectorPart(vector_part      = part,
                                                                points_mm        = points_mm,
                                                                length_mm        = length_mm,
                                                                bounding_box_mm  = bounding_box_mm,
                                                                area_mm          = area_mm,
-                                                               draw_time_s      = draw_time_s)
+                                                               draw_time_s      = draw_time_s,
+                                                               is_closed        = is_closed)
         analyzed_parts.append(analyzed_part)
 
     return analyzed_parts

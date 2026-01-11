@@ -59,7 +59,6 @@ def image_to_gcode(image_path: str | PathLike[str],
                                                  fitting_mode   = fitting_mode)
     image_placement: NDArray = get_image_placement(fitted_image)
 
-    print("Aboba")
 
 
 

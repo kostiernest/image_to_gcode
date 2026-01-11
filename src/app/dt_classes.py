@@ -4,6 +4,82 @@ Module for dataclasses of the project.
 from dataclasses import dataclass
 from numpy import ndarray
 from numpy.typing import NDArray
+from typing import Any
+
+def _is_valid_param(p_name: str,
+                    p_value: Any,
+                    p_type: type,
+                    min_value: float | None = None,
+                    max_value: float | None = None):
+    """
+    Validates parameter.
+    Args:
+        p_name(str): Name of parameter.
+        p_value(Any): Parameter value.
+        p_type(type): Awaited parameter type.
+        min_value(float | None): Min value.
+        max_value(float | None): Max value.
+    Raises:
+        TypeError: If parameter has different type from awaited one.
+        ValueError: If value of parameter lower than min value or greater than max value.
+
+    Returns:
+        Returns nothing.
+
+    """
+
+    if not isinstance(p_value, p_type):
+        raise TypeError(f"Parameter '{p_name}' has to be {p_type}.")
+
+    if p_type in [int, float]:
+
+        if min_value is not None and p_value < min_value:
+            raise ValueError(f"Value of '{p_name}' suppose to be greater than {min_value}")
+
+        if max_value is not None and p_value > max_value:
+            raise ValueError(f"Value of '{p_name}' suppose to be lower than {max_value}")
+
+def _is_valid_tuple(p_name: str,
+                    t: tuple,
+                    c_type: type,
+                    target_size: int,
+                    min_value: float | None = None,
+                    max_value: float | None = None):
+    """
+    Validates tuple.
+    Args:
+        p_name(str): Name of parameter.
+        t(tuple): Tuple to be validated.
+        c_type(type): Awaited type of its elements.
+        target_size(int): Awaited length of tuple.
+        min_value(float | None): Min value.
+        max_value(float | None): Max value.
+    Raises:
+        TypeError: If parameter is not tuple of if some of its elements do not have awaited type.
+        ValueError: If number of elements in tuple differs with target size or
+        if some elements inside of it lower than min value of greater than max value.
+    Returns:
+        Returns nothing.
+
+    """
+
+    if not isinstance(t, tuple):
+        raise TypeError(f"Parameter '{p_name}' has to be tuple.")
+
+    if len(t) != target_size:
+        raise ValueError(f"Parameter '{p_name}' suppose to have length of {target_size}")
+
+    if any(not isinstance(value, c_type) for value in t):
+        raise TypeError(f"Values inside of '{p_name}' has to be {c_type.__name__}.")
+
+    if min_value:
+        if any(value < min_value for value in t):
+            raise ValueError(f"Values inside of '{p_name}' suppose to be greater than {min_value}")
+
+    if max_value:
+        if any(value > min_value for value in t):
+            raise ValueError(f"Values inside of '{p_name}' suppose to be lower than {max_value}")
+
 
 
 @dataclass(slots=True, init=False, frozen=True)
@@ -58,18 +134,10 @@ class PrinterConfiguration:
         """
 
         # work_area_width_mm
-        if not isinstance(work_area_width_mm, float):
-            raise TypeError("Parameter 'work_area_width_mm' has to be float.")
-
-        if work_area_width_mm < 0.0:
-            raise ValueError("Value of parameter 'work_area_width_mm' has be greater than 0.")
+        _is_valid_param("work_area_width_mm", work_area_width_mm, float, 0.0)
 
         # work_area_height_mm
-        if not isinstance(work_area_height_mm, float):
-            raise TypeError("Parameter 'work_area_height_mm' has to be float.")
-
-        if work_area_height_mm < 0.0:
-            raise ValueError("Value of parameter 'work_area_height_mm' has be greater than 0.")
+        _is_valid_param("work_area_height_mm", work_area_height_mm, float, 0.0)
 
         #working_area_margins_mm
         possible_sides: set[str] = {"left", "right", "front", "back"}
@@ -79,32 +147,38 @@ class PrinterConfiguration:
         if not (set(working_area_margins_mm.keys()) == possible_sides):
             raise ValueError(f"Parameter 'working_area_margins_mm' suppose to have such values: {possible_sides}")
 
-        if not all((isinstance(value, int) and value > 0) for value in working_area_margins_mm.values()):
-            raise ValueError("All values in 'working_area_margins_mm' has to be int and bigger than 0.")
+        [_is_valid_param("working_area_margins_mm", value, int, 0)
+         for value in working_area_margins_mm.values()]
 
-        # z_up_mm, z_down_mm, lift_up_s, lift_down_s
-        if (not isinstance(z_up_mm, float) or
-            (not isinstance(z_down_mm, float) or
-             not isinstance(lift_up_s, float) or
-             not isinstance(lift_down_s, float))):
-            raise TypeError("Parameters 'z_up_mm', 'z_down_mm', 'lift_up_s', 'lift_down_s' has to be float.")
+        # z_up_mm
+        _is_valid_param("z_up_mm", z_up_mm, float, 0.0)
 
-        if not all(value > 0 for value in [z_up_mm, lift_up_s, lift_down_s]):
-            raise ValueError("Parameters 'z_up_mm',  'lift_up_s', 'lift_down_s' has to be bigger than 0")
+        # z_down_mm
+        _is_valid_param("z_down_mm", z_down_mm, float)
 
         if not (z_down_mm <= 0):
             raise ValueError("Parameter 'z_down_mm' has to be less or equal to 0.")
 
-        # draw_mm_s, travel_mm_s, max_mm_s, a_draw_mm_s, a_travel_mm_s
-        if (not isinstance(draw_mm_s, int) or
-                (not isinstance(travel_mm_s, int) or
-                 not isinstance(max_mm_s, int) or
-                 not isinstance(a_draw_mm_s, int) or
-                 not isinstance(a_travel_mm_s, int))):
-            raise TypeError("Parameters 'draw_mm_s', 'travel_mm_s', 'max_mm_s', 'a_draw_mm_s', 'a_travel_mm_s' has to be int.")
+        # lift_up_s
+        _is_valid_param("lift_up_s", lift_up_s, float, 0.0)
 
-        if not all(value > 0 for value in [draw_mm_s, travel_mm_s, max_mm_s, a_draw_mm_s, a_travel_mm_s]):
-            raise ValueError("Parameters 'draw_mm_s', 'travel_mm_s', 'max_mm_s', 'a_draw_mm_s', 'a_travel_mm_s' has to be bigger than 0")
+        # lift_down_s
+        _is_valid_param("lift_down_s", lift_down_s, float, 0.0)
+
+        #draw_mm_s
+        _is_valid_param("draw_mm_s", draw_mm_s, int, 0)
+
+        #travel_mm_s
+        _is_valid_param("travel_mm_s", travel_mm_s, int, 0)
+
+        #max_mm_s
+        _is_valid_param("max_mm_s", max_mm_s, int, 0)
+
+        #a_draw_mm_s
+        _is_valid_param("a_draw_mm_s", a_draw_mm_s, int, 0)
+
+        #a_travel_mm_s
+        _is_valid_param("a_travel_mm_s", a_travel_mm_s, int, 0)
 
         object.__setattr__(self,"work_area_width_mm",       work_area_width_mm)
         object.__setattr__(self,"work_area_height_mm",      work_area_height_mm)
@@ -127,7 +201,7 @@ class FittedImage:
     """
     resized_image: NDArray         # Already resized image
     canvas_size: tuple[int, int]   # Size of the working plane in mm
-    offset: tuple[int, int]        # Offset for the lower left corenet of the working plane
+    offset: tuple[int, int]        # Offset for the lower left corner of the working plane
 
 
     def __init__(self,
@@ -148,25 +222,17 @@ class FittedImage:
         """
 
         # resized_image
-        if not isinstance(resized_image, ndarray):
-            raise TypeError("Parameter 'resized_image' has to be numpy array.")
+        _is_valid_param("resized_image", resized_image, ndarray)
 
         if len(resized_image) == 0:
             raise ValueError("Empty image.")
 
         # canvas_size
-        if not isinstance(canvas_size, tuple):
-            raise TypeError("Parameter 'canvas_size' has to be tuple.")
-
-        if not isinstance(canvas_size[0], int) or not isinstance(canvas_size[1], int):
-            raise TypeError("Values inside of the 'canvas_size' has to be int.")
+        _is_valid_tuple("canvas_size", canvas_size, tuple, 2)
 
         # offset
-        if not isinstance(offset, tuple):
-            raise TypeError("Parameter 'offset' has to be tuple.")
+        _is_valid_tuple("offset", offset, tuple, 2)
 
-        if not isinstance(offset[0], int) or not isinstance(offset[1], int):
-            raise TypeError("Values inside of the 'offset' has to be int.")
 
         object.__setattr__(self,"resized_image",      resized_image)
         object.__setattr__(self,"canvas_size",        canvas_size)
@@ -207,15 +273,10 @@ class VectorPart:
         """
 
         # points
-        if not isinstance(points, ndarray):
-            raise TypeError("Parameter 'points' has to be numpy array.")
+        _is_valid_param("points", points, ndarray)
 
         # length_px
-        if not isinstance(length_px, float):
-            raise TypeError("Parameter 'length_px' has to be float.")
-
-        if length_px < 0.0:
-            raise ValueError("Value of parameter 'length_px' has be greater than 0.")
+        _is_valid_param("length_px", length_px, float, 0.0)
 
         # parent_id
         if parent_id is not None and not isinstance(parent_id, int):
@@ -233,12 +294,7 @@ class VectorPart:
         if set(bounding_box.keys()) != total_keys:
             raise ValueError("Wrong keys in 'bounding_box'.")
 
-        if any(not isinstance(value, tuple) or len(value) != 2 for value in bounding_box.values()):
-            raise ValueError("All values in 'bounding_box' has to be tuple with 2 values in it.")
-
-        for t in bounding_box.values():
-            if any(not isinstance(value, float) for value in t):
-                raise ValueError("All values in tuples of bounding box have to be float and bigger than 0.")
+        [_is_valid_tuple("bounding_box", value, float, 2) for value in bounding_box.values()]
 
         # is_hole
         if not isinstance(is_hole, bool):
@@ -315,51 +371,25 @@ class VectorizationConfig:
         """
 
         # min_size
-        if not isinstance(min_size, int):
-            raise TypeError("Parameter 'min_size' has to be int.")
-
-        if min_size < 0:
-            raise ValueError("Value of parameter 'min_size' has be greater than 0.")
+        _is_valid_param("min_size", min_size, int, 0)
 
         # max_alpha
-        if not isinstance(max_alpha, float):
-            raise TypeError("Parameter 'max_alpha' has to be float.")
-
-        if max_alpha < 0:
-            raise ValueError("Value of parameter 'max_alpha' has be greater than 0.")
+        _is_valid_param("max_alpha", max_alpha, float, 0)
 
         # curve_optimization
-        if not isinstance(curve_optimization, bool):
-            raise TypeError("Parameter 'curve_optimization' has to be bool.")
+        _is_valid_param("curve_optimization", curve_optimization, bool)
 
         # optimization_tolerance
-        if not isinstance(optimization_tolerance, float):
-            raise TypeError("Parameter 'length_px' has to be float.")
-
-        if optimization_tolerance < 0:
-            raise ValueError("Value of parameter 'optimization_tolerance' has be greater than 0.")
+        _is_valid_param("optimization_tolerance", optimization_tolerance, float, 0)
 
         # min_path_length_px
-        if not isinstance(min_path_length_px, float):
-            raise TypeError("Parameter 'min_path_length_px' has to be float.")
-
-        if min_path_length_px < 0:
-            raise ValueError("Value of parameter 'min_path_length_px' has be greater than 0.")
+        _is_valid_param("min_path_length_px", min_path_length_px, float, 0)
 
         # min_area_px
-        if not isinstance(min_area_px, float):
-            raise TypeError("Parameter 'min_area_px' has to be float.")
-
-        if min_area_px < 0:
-            raise ValueError("Value of parameter 'min_area_px' has be greater than 0.")
+        _is_valid_param("min_area_px", min_area_px, float, 0)
 
         # simplify_epsilon_px
-        if not isinstance(simplify_epsilon_px, float):
-            raise TypeError("Parameter 'simplify_epsilon_px' has to be float.")
-
-        if simplify_epsilon_px < 0:
-            raise ValueError("Value of parameter 'simplify_epsilon_px' has be greater than 0.")
-
+        _is_valid_param("simplify_epsilon_px", simplify_epsilon_px, float, 0)
 
         object.__setattr__(self,"min_size",                 min_size)
         object.__setattr__(self,"max_alpha",                max_alpha)
@@ -380,8 +410,13 @@ class AnalyzedVectorPart:
     points_mm: NDArray                                   # Array of points (x, y) in mm
     length_mm: float                                     # Length of path in mm
     bounding_box_mm: dict[str, tuple[float, float]]      # Bounding box in mm
-    area_mm: float                                       # Aray of spot
+    area_mm: float                                       # Area of spot
     draw_time_s: float                                   # Estimated draw time in seconds
+    is_closed: bool                                      # True if this vector part is closed, otherwise False
+    center_mm: tuple[float, float]                       # Center of vector part
+    start_point_mm: tuple[float, float]                  # Starting point of polyline
+    end_point_mm: tuple[float, float]                    # Ending point of polyline
+
 
     def __init__(self,
                  vector_part: VectorPart,
@@ -389,7 +424,11 @@ class AnalyzedVectorPart:
                  length_mm: float,
                  bounding_box_mm: dict[str, tuple[float, float]],
                  area_mm: float,
-                 draw_time_s: float) -> None:
+                 draw_time_s: float,
+                 is_closed: bool,
+                 center_mm: tuple[float, float],
+                 start_point_mm: tuple[float, float],
+                 end_point_mm: tuple[float, float]) -> None:
         """
         Constructor for instances of AnalyzedVectorPart.
         Args:
@@ -399,6 +438,10 @@ class AnalyzedVectorPart:
             bounding_box_mm(dict[str, tuple[float, float]):
             area_mm(float): Aray of spot.
             draw_time_s(float): Estimated draw time in seconds.
+            is_closed(bool): True if this vector part is closed, otherwise False.
+            center_mm(tuple[float, float]): Center of vector part.
+            start_point_mm(tuple[float, float]): Starting point of polyline.
+            end_point_mm(tuple[float, float]): Ending point of polyline.
 
         Raises:
             TypeError: If any parameters have wrong types.
@@ -408,45 +451,42 @@ class AnalyzedVectorPart:
         """
 
         # vector_part
-        if not isinstance(vector_part, VectorPart):
-            raise TypeError("Parameter 'vector_part' has to be VectorPart.")
+        _is_valid_param("vector_part", vector_part, VectorPart)
 
         # points_mm
-        if not isinstance(points_mm, ndarray):
-            raise TypeError("Parameter 'points_mm' has to be numpy arra.")
+        _is_valid_param("points_mm", points_mm, ndarray)
 
         if points_mm.ndim != 2 or points_mm.shape[1] != 2:
             raise ValueError("Parameter 'points_mm' has be an array there each element consist of two other elements.")
 
         # length_mm
-        if not isinstance(length_mm, float):
-            raise TypeError("Parameter 'length_mm' has to be float.")
-        if length_mm < 0:
-            raise ValueError("Value of parameter 'length_mm' has be greater than or equal to 0.")
+        _is_valid_param("length_mm", length_mm, float, 0.0)
 
         # bounding_box_mm
         if not isinstance(bounding_box_mm, dict):
             raise TypeError("Parameter 'bounding_box_mm' has to be dict.")
         if any(not isinstance(value, str) for value in bounding_box_mm.keys()):
             raise TypeError("All keys in 'bounding_box_mm' has to be str.")
-        if any(not isinstance(value, tuple)
-            or len(value) != 2
-            or not isinstance(value[0], float)
-            or not isinstance(value[1], float)
-            for value in bounding_box_mm.values()):
-            raise TypeError("All values in 'bounding_box_mm' has to be tuple[float, float].")
+        [_is_valid_tuple("bounding_box_mm", value, float, 2) for value in bounding_box_mm]
 
         # area_mm
-        if not isinstance(area_mm, float):
-            raise TypeError("Parameter 'area_mm' has to be float.")
-        if area_mm is not None and area_mm < 0:
-            raise ValueError("Value of parameter 'area_mm' has be greater than or equal to 0.")
+        _is_valid_param("area_mm", area_mm, float, 0.0)
 
         # draw_time_s
-        if not isinstance(draw_time_s, float):
-            raise TypeError("Parameter 'draw_time_s' has to be float.")
-        if draw_time_s < 0:
-            raise ValueError("Value of parameter 'draw_time_s' has be greater than or equal to 0.")
+        _is_valid_param("draw_time_s", draw_time_s, float, 0.0)
+
+        # is_closed
+        _is_valid_param("is_closed", is_closed, bool)
+
+        # center_mm
+        _is_valid_tuple("center_mm", center_mm, tuple, 2)
+
+        # start_point_mm
+        _is_valid_tuple("start_point_mm", start_point_mm, tuple, 2)
+
+        # end_point_mm
+        _is_valid_tuple("end_point_mm", end_point_mm, tuple, 2)
+
 
         object.__setattr__(self, "vector_part",      vector_part)
         object.__setattr__(self, "points_mm",        points_mm)
@@ -454,3 +494,7 @@ class AnalyzedVectorPart:
         object.__setattr__(self, "bounding_box_mm",  bounding_box_mm)
         object.__setattr__(self, "area_mm",          area_mm)
         object.__setattr__(self, "draw_time_s",      draw_time_s)
+        object.__setattr__(self, "is_closed",        is_closed)
+        object.__setattr__(self, "center_mm",        center_mm)
+        object.__setattr__(self, "start_point_mm",   start_point_mm)
+        object.__setattr__(self, "end_point_mm",     end_point_mm)
