@@ -1,0 +1,21 @@
+%YAML 1.2
+---
+"work_area_mm": !!seq              # Working area of the printer in millimeters
+  - !!int 230
+  - !!int 190
+"working_area_margins_mm": !!map   # Working area margins in millimeters
+  - "left": !!int 10
+  - "right": !!int 10
+  - "front": !!int 10
+  - "back": !!int 10
+
+"z_up_mm": !!float 2.0             # Value of z there pen does not touch the canvas
+"z_down_mm": !!float -0.05         # Value of z there pen safely touch the canvas
+"draw_mm_s": !!int 30              # Basic drawing speed in mm per second
+"travel_mm_s": !!int 150           # Basic free movement speed in mm per second
+"max_mm_s": !!int 200              # Max speed in mm per second
+"a_draw_mm_s": !!int 22            # Average drawing speed in mm per second
+"a_travel_mm_s": !!int 90          # Average travel speed in mm per second
+"lift_up_s": !!float 0.30          # Amount of time in second needed to lift pen up from z_down_mm to z_up_mm
+"lift_down_s": !!float 0.30        # Amount of time in seconds needed to lift pen down from z_up_mm to z_down
+...

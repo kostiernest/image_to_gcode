@@ -1,0 +1,32 @@
+"""
+Module for enums of the application.
+"""
+
+from enum import Enum, unique
+
+def get_all_enums(enum_class) -> list[tuple[str, str]]:
+    """
+    Args:
+        enum_class: Class of enum.
+    Returns:
+         list[tuple[str, str]]:All enums. List of tuples 'enum name, enum value' each.
+    """
+    return [(e.name, e.value) for e in enum_class]
+
+@unique
+class Printers(Enum):
+    """
+    Enum class for printers.
+    """
+
+    ENDER_3 = "ENDER_3"
+    PRUSA_I3_MK3S = "PRUSA_I3_MK3S"
+    ANYCUBIC_I3_MEGA = "ANYCUBIC_I3_MEGA"
+    CUSTOM = "CUSTOM"
+
+
+
+
+
+
+

@@ -1,0 +1,38 @@
+%YAML 1.2
+---
+
+version: 1 # Version
+disable_existing_loggers: false # Disabling all existing loggers
+
+# Main logger
+root:
+  level: DEBUG # Level of logging
+  handlers: [console, errors] # Formatters names
+
+formatters: # Formatters
+  simple:
+    format: "%(asctime)s | %(name)s | %(funcName)s | [%(levelname)s] - %(message)s" # Format
+    datefmt: "%Y-%m-%d %H:%M:%S" # Date format
+  detailed:
+    format: |  # Format
+      { "timestamp": "%(asctime)s", "level": "%(levelname)s", "logger": "%(name)s",
+      "message": "%(message)s", "module": "%(module)s", "lineno": %(lineno)d }
+
+filters: # Filters
+  level_filter:
+    (): app.utils.logging_setup.LevelFilter
+    levels: [ERROR, CRITICAL]
+
+handlers: # Formatters
+  console:
+    class: logging.StreamHandler
+    level: DEBUG
+    formatter: simple
+    stream: ext://sys.stdout
+    filters: [level_filter]
+  errors:
+    class: logging.StreamHandler
+    level: ERROR
+    formatter: simple
+    stream: ext://sys.stderr
+...
