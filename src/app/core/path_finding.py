@@ -1,8 +1,6 @@
 """
 Module for everything that belongs to turning list of VectorParts into path to be converted into Gcode.
 """
-from shapely.predicates import is_closed
-from skimage.filters.rank import minimum
 
 from app.dt_classes import ProcessedImage, AnalyzedVectorPart, PrinterConfiguration
 from numpy import zeros, argmin, allclose, sqrt as nsqrt, bool_, empty, float64, any as nany, minimum as nminimum, sum as nsum, argpartition
@@ -221,22 +219,6 @@ def get_path_tsp(image: ProcessedImage, start_pos_mm: tuple[float, float], close
                 center_x, center_y = float(part.end_point_mm[0]), float(part.end_point_mm[1])
 
         current_point = center_x, center_y
-
-    return path
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     return path
 

@@ -2,12 +2,12 @@
 Module for helping functions taking part in vectorization, analyzing of vector parts, e.t.c
 """
 from logging import Logger, getLogger
-from numpy import allclose, vstack, diff as ndiff, hypot, cumsum, searchsorted
+from numpy import allclose, vstack, diff as ndiff, hypot, cumsum, searchsorted, float64
 from numpy.typing import NDArray
 from numpy.linalg import norm
 from shapely.geometry import Polygon, LineString, CAP_STYLE, JOIN_STYLE
 from app.core.printer_config import get_work_area_without_margins
-from app.dt_classes import PrinterConfiguration
+from app.dt_classes import PrinterConfiguration, VectorPart, AnalyzedVectorPart
 from app.enums import ImageFittingModes
 
 # Logger of module
@@ -49,28 +49,6 @@ def get_ratio_mm_px(image: NDArray, printer_config: PrinterConfiguration, fittin
         raise ValueError("Ratio suppose to be greater than 0.")
 
     return ratio
-
-
-def get_bounding_box_from_bounds(min_x: float,
-                                 min_y: float,
-                                 max_x: float,
-                                 max_y: float) -> dict[str, tuple[float, float]]:
-    """
-    Gets you bounding box from bounds.
-    Args:
-        min_x(float): Min x.
-        min_y(float): Min y.
-        max_x(float): Max x.
-        max_y(float): Max y.
-
-    Returns:
-        dict[str, tuple[float, float]]: Bounding box.
-    """
-
-    return {"Right_Upper":  (max_x, min_y),
-            "Left_Upper":   (min_x, min_y),
-            "Right_Lower":  (max_x, max_y),
-            "Left_Lower":   (min_x, max_y)}
 
 
 def get_polygon_center(points_mm: NDArray, bounding_box_mm: dict[str, tuple[float, float]] ) -> tuple[float, float]:
@@ -148,40 +126,6 @@ def get_polyline_center(points_mm: NDArray) -> tuple[float, float]:
     return float(center_point[0]), float(center_point[1])
 
 
-def get_bounds_from_bounding_box(bb: dict[str, tuple[float, float]]) -> tuple[float, float, float, float]:
-    """
-    Gets bounds from bounding box.
-    Args:
-        bb(dict[str, tuple[float, float]]): Bounding box.
-    Returns:
-        KeyError: If bounding box does not contain keys: "Right_Upper", "Left_Upper", "Right_Lower", "Left_Lower".
-    Returns:
-        tuple[float, float, float, float]: Bounds in order: min_x, max_x, min_y, max_y.
-    """
-    possible_keys: list[str] = ["Right_Upper","Left_Upper","Right_Lower", "Left_Lower"]
-
-    if any(value not in possible_keys for value in list(bb.keys())):
-        raise KeyError("Wrong keys in 'bb'.")
-
-    return bb["Left_Upper"][0], bb["Right_Upper"][0], bb["Left_Upper"][1], bb["Right_Lower"][1]
-
-
-def get_bounding_box_center(bb: dict[str, tuple[float, float]]) -> tuple[float, float]:
-    """
-    Gets center of bounding box.
-    Args:
-        bb(dict[str, tuple[float, float]]): Bounding box.
-    Raises:
-        KeyError: If bounding box does not contain keys: "Right_Upper", "Left_Upper", "Right_Lower", "Left_Lower".
-    Returns:
-        tuple[float, float]: Center of bounding box.
-    """
-
-    min_x, max_x, min_y, max_y = get_bounds_from_bounding_box(bb)
-
-    return 0.5 * (min_x + max_x), 0.5 * (min_y + max_y)
-
-
 def is_vector_part_closed(points_mm: NDArray, tolerance_mm: float = 0.05) -> bool:
     """
     Controls if the part's polyline is close with given tolerance.
@@ -236,3 +180,141 @@ def get_stroke_area(points_mm: NDArray, pen_width_mm: float) -> float:
         return 0.0
 
     return float(stroke.area)
+
+
+def get_vector_part_center_point(points_mm: NDArray, bb: dict[str, tuple[float, float]], is_closed: bool) -> tuple[float, float]:
+    """
+    Get center point of the vector part.
+    Args:
+        points_mm(NDArray): Points of vector part in mm.
+        bb(dict[str, tuple[float, float]]): Bounding box of vector part in mm.
+        is_closed(bool): True if the vector part is closed. Otherwise, False.
+
+    Returns:
+        tuple[float, float]: Center point of the vector part.
+    """
+
+    # We have two different approaches according to if vector part is closed and if it isn't
+
+    # If it is closed we will be finding polygon center
+    if is_closed:
+        return get_polygon_center(points_mm, bb)
+
+    return get_polyline_center(points_mm)
+
+# Everything that goes with bounding box
+
+def get_bounding_box_from_bounds(min_x: float,
+                                 min_y: float,
+                                 max_x: float,
+                                 max_y: float) -> dict[str, tuple[float, float]]:
+    """
+    Gets you bounding box from bounds.
+    Args:
+        min_x(float): Min x.
+        min_y(float): Min y.
+        max_x(float): Max x.
+        max_y(float): Max y.
+
+    Returns:
+        dict[str, tuple[float, float]]: Bounding box.
+    """
+
+    return {"Right_Upper":  (max_x, min_y),
+            "Left_Upper":   (min_x, min_y),
+            "Right_Lower":  (max_x, max_y),
+            "Left_Lower":   (min_x, max_y)}
+
+
+def get_bounds_from_bounding_box(bb: dict[str, tuple[float, float]]) -> tuple[float, float, float, float]:
+    """
+    Gets bounds from bounding box.
+    Args:
+        bb(dict[str, tuple[float, float]]): Bounding box.
+    Returns:
+        KeyError: If bounding box does not contain keys: "Right_Upper", "Left_Upper", "Right_Lower", "Left_Lower".
+    Returns:
+        tuple[float, float, float, float]: Bounds in order: min_x, max_x, min_y, max_y.
+    """
+    possible_keys: list[str] = ["Right_Upper","Left_Upper","Right_Lower", "Left_Lower"]
+
+    if any(value not in possible_keys for value in list(bb.keys())):
+        raise KeyError("Wrong keys in 'bb'.")
+
+    return bb["Left_Upper"][0], bb["Right_Upper"][0], bb["Left_Upper"][1], bb["Right_Lower"][1]
+
+
+def get_bounding_box_center(bb: dict[str, tuple[float, float]]) -> tuple[float, float]:
+    """
+    Gets center of bounding box.
+    Args:
+        bb(dict[str, tuple[float, float]]): Bounding box.
+    Raises:
+        KeyError: If bounding box does not contain keys: "Right_Upper", "Left_Upper", "Right_Lower", "Left_Lower".
+    Returns:
+        tuple[float, float]: Center of bounding box.
+    """
+
+    min_x, max_x, min_y, max_y = get_bounds_from_bounding_box(bb)
+
+    return 0.5 * (min_x + max_x), 0.5 * (min_y + max_y)
+
+
+def get_bb_from_points(points: NDArray[float64]) -> tuple[float, float, float, float]:
+    """
+    Gets bounding box using points array.
+    Args:
+        points(ndarray[float64]): Points array.
+    Raises:
+         ValueError: Points array must not be empty. Or if points is not 2D array.
+    Returns:
+        tuple[float, float, float, float]: Bounding box (min_x, min_y, max_x, max_y).
+    """
+
+    if points.shape[0] == 0:
+        raise ValueError("Points array must not be empty.")
+
+    if points.ndim != 2:
+        raise ValueError("Points array must have 2 dimensions.")
+
+    min_x: float = min(points[:, 0])
+    max_x: float = max(points[:, 0])
+    min_y: float = min(points[:, 1])
+    max_y: float = max(points[:, 1])
+
+    return min_x, min_y, max_x, max_y
+
+
+def get_bb_by_vector_parts(parts: list[VectorPart | AnalyzedVectorPart]) -> tuple[float, float, float, float]:
+    """
+    Gets bounding box from vector parts or analyzed vector parts
+    Args:
+        parts(list[VectorPart] | list[AnalyzedVectorPart]): Vector parts.
+    Raises:
+        ValueError: Vector parts must not be empty. Or points array of any vector part is empty or is not 2D array.
+    Returns:
+        tuple[float, float, float, float]: Bounding box (min_x, min_y, max_x, max_y).
+    """
+
+    if not parts:
+        raise ValueError("Vector parts must not be empty.")
+
+    min_x: float = float("inf")
+    max_x: float = -1
+    min_y: float = float("inf")
+    max_y: float = -1
+
+    for part in parts:
+        points: NDArray[float64] = part.points if isinstance(part, VectorPart) else part.points_mm
+        local_min_x, local_min_y, local_max_x, local_max_y = get_bb_from_points(points)
+
+        if local_min_x < min_x:
+            min_x = local_min_x
+        if local_min_y < min_y:
+            min_y = local_min_y
+        if local_max_x > max_x:
+            max_x = local_max_x
+        if local_max_y > max_y:
+            max_y = local_max_y
+
+    return min_x, min_y, max_x, max_y

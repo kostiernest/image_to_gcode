@@ -1,16 +1,16 @@
 """
 The main module for projects api.
 """
-from logging import Logger, getLogger
 from os import PathLike
+from logging import Logger, getLogger
 from numpy.typing import NDArray
+from app.core.gcode_convert import convert_path_to_gcode
 from app.core.image_analyzing import get_image_type_by_heuristics
-from app.core.image_loader import load_image
-from app.core.path_finding import get_path_tsp, get_path_duration_s
+from app.core.io_utils import load_image, export_gcode, validate_image_path, validate_gcode_path
+from app.core.path_finding import get_path_tsp
 from app.core.preprocess import image_to_grayscale_u8, binarize_image
-from app.core.vector_part_analyzing import analyze_vector_parts
 from app.core.printer_config import get_configuration
-from app.core.vectorization import vectorize_image
+from app.core.vectorization import vectorize_image, analyze_vector_parts
 from app.enums import ImageFittingModes, ImageTypes
 from app.enums import Printers
 from app.dt_classes import PrinterConfiguration, VectorPart, AnalyzedVectorPart, ProcessedImage
@@ -19,11 +19,17 @@ from app.dt_classes import PrinterConfiguration, VectorPart, AnalyzedVectorPart,
 logger: Logger = getLogger(__name__)
 
 
+
+
 def image_to_gcode(image_path: str | PathLike[str],
                    output_path: str | PathLike[str],
                    target_duration: float,
                    printer: Printers,
                    fitting_mode: ImageFittingModes) -> None:
+
+    # Validating paths at the very beginning
+    validate_image_path(image_path)
+    validate_gcode_path(output_path)
 
     # Getting printer configuration according to printer from the parameter
     printer_configuration: PrinterConfiguration = get_configuration(printer)
@@ -75,8 +81,13 @@ def image_to_gcode(image_path: str | PathLike[str],
 
     # Finding the best path possible
     path: list[tuple[int, int, int]] = get_path_tsp(processed_image, (0.0, 0.0))
-    print(get_path_duration_s(processed_image, printer_configuration, path, (0.0, 0.0))/ 60)
 
+    gcode: str = convert_path_to_gcode(processed_image, printer_configuration, path)
+    logger.info(f"Path successfully converted to gcode. Exporting to {output_path}")
+
+    # Exporting
+    export_gcode(output_path, gcode)
+    logger.info(f"Gcode successfully exported to {output_path}")
 
 
 if __name__ == "__main__":

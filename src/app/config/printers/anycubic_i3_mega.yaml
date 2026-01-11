@@ -10,7 +10,7 @@ working_area_margins_mm: !!map      # Working area margins in millimeters
   back: !!int 10
 
 z_up_mm: !!float 2.0                # Value of z there pen does not touch the canvas
-z_down_mm: !!float -0.05            # Value of z there pen safely touch the canvas
+z_down_mm: !!float 0.01             # Value of z there pen safely touch the canvas
 draw_mm_s: !!int 20                 # Basic drawing speed in mm per second
 travel_mm_s: !!int 100              # Basic free movement speed in mm per second
 max_mm_s: !!int 140                 # Max speed in mm per second

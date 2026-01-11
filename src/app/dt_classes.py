@@ -160,10 +160,7 @@ class PrinterConfiguration:
         _is_valid_param("z_up_mm", z_up_mm, float, 0.0)
 
         # z_down_mm
-        _is_valid_param("z_down_mm", z_down_mm, float)
-
-        if not (z_down_mm <= 0):
-            raise ValueError("Parameter 'z_down_mm' has to be less or equal to 0.")
+        _is_valid_param("z_down_mm", z_down_mm, float, 0.0)
 
         # lift_up_s
         _is_valid_param("lift_up_s", lift_up_s, float, 0.0)
@@ -205,52 +202,7 @@ class PrinterConfiguration:
         object.__setattr__(self,"pen_width_mm",             pen_width_mm)
 
 
-@dataclass(slots=True, init=False, frozen=True)
-class FittedImage:
-    """
-    Class for results of fitting image to the printer's working plane.
-    """
-    resized_image: NDArray         # Already resized image
-    canvas_size: tuple[int, int]   # Size of the working plane in mm
-    offset: tuple[int, int]        # Offset for the lower left corner of the working plane
-
-
-    def __init__(self,
-                 resized_image: NDArray,
-                 canvas_size: tuple[int, int],
-                 offset: tuple[int, int]) -> None:
-        """
-        Constructor for instances of class FittedImage.
-        Args:
-            resized_image(NDArray): Numpy array of image.
-            canvas_size(tuple[int, int]): Size of the working plane in mm.
-            offset(tuple[int, int]): Offset for the lower left corenet of the working plane.
-        Raises:
-            TypeError: If any parameters have wrong types.
-            ValueError: If any parameters have unacceptable values.
-        Returns:
-              Returns nothing.
-        """
-
-        # resized_image
-        _is_valid_param("resized_image", resized_image, ndarray)
-
-        if len(resized_image) == 0:
-            raise ValueError("Empty image.")
-
-        # canvas_size
-        _is_valid_tuple("canvas_size", canvas_size, int, 2)
-
-        # offset
-        _is_valid_tuple("offset", offset, int, 2)
-
-
-        object.__setattr__(self,"resized_image",      resized_image)
-        object.__setattr__(self,"canvas_size",        canvas_size)
-        object.__setattr__(self,"offset",             offset)
-
-
-@dataclass(slots=True, init=False, frozen=True)
+@dataclass(slots=True, init=False)
 class VectorPart:
     """
     Data class to store data about part of vector image.
@@ -389,7 +341,7 @@ class VectorizationConfig:
         object.__setattr__(self,"simplify_epsilon_px",      simplify_epsilon_px)
 
 
-@dataclass(slots=True, init=False, frozen=True)
+@dataclass(slots=True, init=False)
 class AnalyzedVectorPart:
     """
     Data class for storing data about analyzed vector part.
@@ -512,7 +464,27 @@ class ProcessedImage:
     _draw_time_s: float                                   # Estimated draw time in seconds
 
     # Functions
-
+    
+    def clone(self) -> "ProcessedImage":
+        """
+        Copies processed image.
+        Returns:
+            "ProcessedImage" object.
+        """
+        image = ProcessedImage()
+        
+        image.source_image = self._source_image.copy()
+        image.gray_scale_image = self._gray_scale_image.copy()
+        image._binary_image = self._binary_image.copy()
+        image.image_type = self._image_type
+        image.vector_parts = self._vector_parts.copy()
+        image.analyzed_vector_parts = self._analyzed_vector_parts.copy()
+        image.total_ink_area_mm2 = self._total_ink_area_mm2
+        image.draw_time_s = self._draw_time_s
+        
+        return image
+        
+    
     def get_ink_total_area(self) -> float:
         """
         Getting total area of image's vector parts to be inked in mm*2
@@ -643,6 +615,7 @@ class ProcessedImage:
             list[AnalyzedVectorPart]: List of analyzed vector parts.
         """
         return self._analyzed_vector_parts
+
 
     @property
     def total_ink_area_mm2(self) -> float:
@@ -804,6 +777,7 @@ class ProcessedImage:
 
         self._analyzed_vector_parts = analyzed_vector_parts
 
+
     @total_ink_area_mm2.setter
     def total_ink_area_mm2(self, total_ink_area_mm2: float) -> None:
         """
@@ -845,5 +819,8 @@ class ProcessedImage:
             raise ValueError("Parameter 'draw_time_s' is 0 or less than 0.")
 
         self._draw_time_s = draw_time_s
+
+    def copy(self):
+        pass
 
 
