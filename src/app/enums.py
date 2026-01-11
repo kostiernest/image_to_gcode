@@ -32,6 +32,16 @@ class ImageFittingModes(Enum):
     BY_WIDTH = "BY_WIDTH"
     BY_HEIGHT = "BY_HEIGHT"
 
+@unique
+class ImageTypes(Enum):
+    """
+    Enum class for image types.
+    """
+
+    PHOTO = "PHOTO"
+    DOCUMENT = "DOCUMENT"
+    LINEART = "LINEART"
+
 
 
 

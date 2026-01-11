@@ -1,14 +1,13 @@
 """
 Module for image preprocessing functions.
 """
-from logging import Logger, getLogger
 import cv2
+from logging import Logger, getLogger
 from numpy import uint8, zeros
 from numpy.typing import NDArray
-
 from app.core.printer_config import get_work_area_without_margins
 from app.dt_classes import PrinterConfiguration, FittedImage
-from app.enums import ImageFittingModes
+from app.enums import ImageFittingModes, ImageTypes
 
 # Logger of module
 logger: Logger = getLogger(__name__)
@@ -52,6 +51,93 @@ def image_to_grayscale(image: NDArray) -> NDArray:
     return image
 
 
+def binarize_image(image: NDArray, image_type: ImageTypes)  -> NDArray:
+    """
+    Binarizes image according to image type.
+    Args:
+        image(NDArray): Image.
+        image_type(ImageTypes): Type of image.
+    Raises:
+        ValueError: If image is empty or if value of parameter 'type' doesn't belong to ImageTypes.
+    Returns:
+        NDArray: Binarized image.
+
+    """
+
+    # Validation of parameters
+    if image.size == 0:
+        raise ValueError("Empty image.")
+    if not isinstance(image_type, ImageTypes):
+        raise ValueError("Value of the parameter 'type' should be ImageTypes type.")
+
+    if image_type in (ImageTypes.DOCUMENT, ImageTypes.LINEART):
+        n, binary = cv2.threshold(src       = image,
+                                  thresh    = 0,
+                                  maxval    = 255,
+                                  type      = cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    else:
+        binary = cv2.adaptiveThreshold( src             = image,
+                                        maxValue        = 255,
+                                        adaptiveMethod  = cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                        thresholdType   = cv2.THRESH_BINARY,
+                                        blockSize       = 11,
+                                        C               = 2)
+
+    return binary
+
+
+def prepare_image_for_vectorization(image: NDArray, image_type: ImageTypes, max_side_size_px: int = 2048, blur_value: int = 1) -> NDArray:
+    """
+    Prepares image for vectorization.
+    Resizes it so later vectorization will pass smoothly and in moderated and time and slightly blurs it if necessary.
+    Uses gaussian blur.
+    Basically this function normalizes image.
+    Args:
+        image(NDArray): Image.
+        image_type(ImageTypes): Type of image.
+        max_side_size_px(int): Max side size of image. If any of image sides is bigger - the image will be resized.
+        blur_value(int): Blur value.
+    Raises:
+        ValueError: If image is empty
+        or if value of max_side_size_px is less than 1
+        or if value of blue_value is less than 0
+        or if value of parameter 'type' doesn't belong to ImageTypes.
+    Returns:
+        NDArray: Image ready for vectorization.
+    """
+
+    # Validation of parameters
+    if image.size == 0:
+        raise ValueError("Empty image.")
+    if max_side_size_px <= 0:
+        raise ValueError("Parameter 'max_side_size_px' suppose to be greater than 0.")
+    if blur_value < 0:
+        raise ValueError("Parameter 'blur_value' suppose to be greater or equal to 0.")
+
+    # If image is still not in grayscale - turn it into
+    if image.ndim == 3:
+        g_image = image_to_grayscale(image)
+    else:
+        g_image = image.copy()
+
+    # Resizing if necessary
+    height, width = g_image.shape
+
+    if max(height, width) > max_side_size_px:
+        scale: float = max_side_size_px / max(height, width)
+        new_size: tuple[int, int] = (int(height * scale), int(width * scale))
+        g_image = cv2.resize(g_image, new_size, interpolation=cv2.INTER_AREA)
+
+    # Blurring if necessary
+    if blur_value > 0:
+        g_image = cv2.GaussianBlur(g_image, (blur_value, blur_value), 0)
+
+    # Binarizing image
+    image = binarize_image(g_image, image_type)
+
+    return image
+
+
 def get_fitted_image(image: NDArray, printer_conf: PrinterConfiguration, fitting_mode: ImageFittingModes) -> FittedImage:
     """
     Gets fitted into the working plane image according to fitting mode.
@@ -65,7 +151,7 @@ def get_fitted_image(image: NDArray, printer_conf: PrinterConfiguration, fitting
         FittedImage: Instance of FittedImage dataclass.
 
     """
-    if len(image) == 0:
+    if image.size == 0:
         raise ValueError("Empty image.")
 
     # Getting total working area in mm taking in to the account margins
@@ -102,6 +188,7 @@ def get_fitted_image(image: NDArray, printer_conf: PrinterConfiguration, fitting
                                             offset=(x_canvas, y_canvas))
 
     return fitted_image
+
 
 def get_image_placement(fitted_image: FittedImage) -> NDArray:
     """

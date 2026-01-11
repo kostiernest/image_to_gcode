@@ -4,10 +4,13 @@ The main module for projects api.
 from logging import Logger, getLogger
 from os import PathLike
 from numpy.typing import NDArray
+
+from app.core.image_analyzing import get_image_type_by_heuristics
 from app.core.image_loader import load_image
-from app.core.preprocess import image_to_grayscale, get_fitted_image, get_image_placement
+from app.core.preprocess import image_to_grayscale, get_fitted_image, get_image_placement, \
+    prepare_image_for_vectorization
 from app.core.printer_config import get_configuration
-from app.enums import ImageFittingModes
+from app.enums import ImageFittingModes, ImageTypes
 from src.app.enums import Printers
 from app.dt_classes import PrinterConfiguration, FittedImage
 
@@ -26,7 +29,18 @@ def image_to_gcode(image_path: str | PathLike[str],
 
     # Getting image and transforming it to grayscale
     image: NDArray = load_image(image_path)
+    logger.debug(f"Image from {image_path} successfully loaded.")
     image = image_to_grayscale(image)
+    logger.debug("Image successfully converted to grayscale.")
+
+    # Deciding what type of image we got
+    image_type: ImageTypes = get_image_type_by_heuristics(image)
+    logger.debug(f"So, this time we will be working with {image_type.value.lower()}.")
+
+    #Preparing image for vectorizing
+    image = prepare_image_for_vectorization(image, image_type)
+    logger.debug("Image is prepared for vectorizing.")
+
 
     # Preprocessing image by resizing it and fitting in to the working plane
     fitted_image: FittedImage = get_fitted_image(image          = image,
