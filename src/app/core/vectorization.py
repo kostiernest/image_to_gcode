@@ -7,7 +7,8 @@ from shapely.geometry import LineString, Polygon
 from yaml import load as yload, YAMLError, SafeLoader
 from numpy import uint32, asarray, float64, diff, hypot, vstack, allclose
 from numpy.typing import NDArray
-from potrace import Curve, Bitmap
+from potrace import Bitmap
+from app.core.geometry import get_bounding_box_from_bounds
 from app.dt_classes import VectorPart, VectorizationConfig
 from app.enums import ImageTypes
 
@@ -81,8 +82,8 @@ def make_part_from_curve(parent_id: int | None, curve, is_hole: bool) -> VectorP
     min_y: float = float(points[:, 1].min())
     max_y: float = float(points[:, 1].max())
     bounding_box: dict[str, tuple[float, float]] =\
-        VectorPart.get_bounding_box_from_bounds(min_x,min_y,
-                                                max_x,max_y)
+         get_bounding_box_from_bounds(min_x,min_y,
+                                      max_x,max_y)
 
     part = VectorPart(points          = points,
                       length_px       = length_px,
@@ -158,10 +159,10 @@ def simplify_vector_part_shapely(part: VectorPart,epsilon: float) -> VectorPart 
     # Creating new simplified VectorPart
     length_px: float = float(simplified.length)
     min_x, min_y, max_x, max_y = simplified.bounds
-    bounding_box: dict[str, tuple[float, float]] = VectorPart.get_bounding_box_from_bounds(float(min_x),
-                                                                                           float(min_y),
-                                                                                           float(max_x),
-                                                                                           float(max_y))
+    bounding_box: dict[str, tuple[float, float]] = get_bounding_box_from_bounds(float(min_x),
+                                                                                float(min_y),
+                                                                                float(max_x),
+                                                                                float(max_y))
 
     part: VectorPart = VectorPart(points        = coords,
                                   length_px     = length_px,
@@ -215,28 +216,30 @@ def postprocess_vector_parts(parts: list[VectorPart], v_config: VectorizationCon
     return result
 
 
-def vectorize_image(image: NDArray, image_type: ImageTypes) -> list[VectorPart]:
+def vectorize_image(bin_image: NDArray, image_type: ImageTypes) -> list[VectorPart]:
     """
     Vectorizes image. (With usage of potrace)
     Args:
-        image(NDArray): Image array.
+        bin_image(NDArray): Binary image.
         image_type(ImageTypes): Type of image.
+    Raises:
+        ValueError: If image is empty. Or if it is not binary.
 
     Returns:
         list[VectorPart]: List of vectorized parts of image.
     """
 
     # Validation of parameters
-    if image.size == 0:
+    if bin_image.size == 0:
         raise ValueError("Empty image.")
 
-    if image.ndim != 2:
-        raise ValueError("Picture is supposed to be a grayscale.")
+    if bin_image.ndim != 2:
+        raise ValueError("Picture is supposed to be binary.")
 
     # Getting vectorization config
     v_config: VectorizationConfig = get_vectorization_config(image_type)
 
-    bitmap_arr = (image == 0).astype(uint32, copy=False)
+    bitmap_arr = (bin_image == 0).astype(uint32, copy=False)
     bitmap = Bitmap(bitmap_arr)
 
     curves = bitmap.trace(turdsize        = v_config.min_size,
@@ -250,6 +253,10 @@ def vectorize_image(image: NDArray, image_type: ImageTypes) -> list[VectorPart]:
 
     # Getting parts
     vector_parts: list[VectorPart] = get_vector_parts_from_curves(curves)
+
+    # Deleting first vector part because it covers hole image by default
+    if len(vector_parts) != 0:
+        vector_parts.pop(0)
 
     # Postprocessing
     postprocessor_parts = postprocess_vector_parts(vector_parts, v_config)

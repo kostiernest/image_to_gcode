@@ -6,13 +6,13 @@ from os import PathLike
 from numpy.typing import NDArray
 from app.core.image_analyzing import get_image_type_by_heuristics
 from app.core.image_loader import load_image
-from app.core.preprocess import image_to_grayscale_u8, get_fitted_image, get_image_placement, \
-    prepare_image_for_binarization, binarize_image
+from app.core.preprocess import image_to_grayscale_u8, binarize_image
+from app.core.vector_part_analyzing import analyze_vector_parts
 from app.core.printer_config import get_configuration
 from app.core.vectorization import vectorize_image
 from app.enums import ImageFittingModes, ImageTypes
 from app.enums import Printers
-from app.dt_classes import PrinterConfiguration, FittedImage, VectorPart, AnalyzedVectorPart, ProcessedImage
+from app.dt_classes import PrinterConfiguration, VectorPart, AnalyzedVectorPart, ProcessedImage
 
 # Logger of module
 logger: Logger = getLogger(__name__)
@@ -50,22 +50,22 @@ def image_to_gcode(image_path: str | PathLike[str],
     processed_image.binary_image = bin_image
 
     # Vectorizing
-    vector_parts: list[VectorPart] = vectorize_image(image, image_type)
+    vector_parts: list[VectorPart] = vectorize_image(bin_image, image_type)
     logger.debug("Image successfully vectorized.")
+    processed_image.vector_parts = vector_parts
 
     # Analyzing vector parts
     analyzed_vector_parts: list[AnalyzedVectorPart] = analyze_vector_parts(vector_parts     = vector_parts,
-                                                                           image            = image,
+                                                                           image            = bin_image,
                                                                            printer_config   = printer_configuration,
                                                                            fitting_mode     = fitting_mode)
     logger.debug("Parts of vectorized image analyzed successfully.")
+    processed_image.analyzed_vector_parts = analyzed_vector_parts
 
+    # Getting additional about processed image
+    total_area_size: float = processed_image.get_ink_total_area()
+    estimated_draw_time: float = processed_image.get_rough_draw_time_estimation(printer_configuration)
 
-    # Preprocessing image by resizing it and fitting in to the working plane
-    fitted_image: FittedImage = get_fitted_image(image          = image,
-                                                 printer_conf   = printer_configuration,
-                                                 fitting_mode   = fitting_mode)
-    image_placement: NDArray = get_image_placement(fitted_image)
 
 
 

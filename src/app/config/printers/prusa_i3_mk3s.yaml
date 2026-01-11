@@ -18,4 +18,5 @@ a_draw_mm_s: !!int 22               # Average drawing speed in mm per second
 a_travel_mm_s: !!int 90             # Average travel speed in mm per second
 lift_up_s: !!float 0.30             # Amount of time in second needed to lift pen up from z_down_mm to z_up_mm
 lift_down_s: !!float 0.30           # Amount of time in seconds needed to lift pen down from z_up_mm to z_down
+pen_width_mm: !!float 1.0           # Width of drawing element in mm
 ...

@@ -3,11 +3,9 @@ Module for image preprocessing functions.
 """
 import cv2
 from logging import Logger, getLogger
-import numpy as np
-from numpy import uint8, zeros, uint16, max as nmax, clip, tanh, unique, concatenate
-from numpy.core.numeric import flatnonzero
-from numpy.ma.core import concatenate
+from numpy import zeros, uint16, max as nmax, clip, tanh, unique, concatenate, flatnonzero, uint8, float32
 from numpy.typing import NDArray
+from app.core.geometry import get_ratio_mm_px
 from app.core.printer_config import get_work_area_without_margins
 from app.dt_classes import PrinterConfiguration, FittedImage
 from app.enums import ImageFittingModes, ImageTypes
@@ -38,18 +36,19 @@ def image_to_grayscale_u8(image: NDArray) -> NDArray:
     gray_image: NDArray = image.copy()
 
     # If we have more channels
-    if gray_image.ndim == 3:
-        height, width, channels_num = gray_image.shape
-        # BGR
-        if channels_num == 3:
-            gray_image = cv2.cvtColor(gray_image, cv2.COLOR_BGR2GRAY)
-        #BRG with alpha
-        elif channels_num == 4:
-            gray_image = cv2.cvtColor(gray_image, cv2.COLOR_BGRA2GRAY)
+    if gray_image.ndim != 2:
+        if gray_image.ndim == 3:
+            height, width, channels_num = gray_image.shape
+            # BGR
+            if channels_num == 3:
+                gray_image = cv2.cvtColor(gray_image, cv2.COLOR_BGR2GRAY)
+            #BRG with alpha
+            elif channels_num == 4:
+                gray_image = cv2.cvtColor(gray_image, cv2.COLOR_BGRA2GRAY)
+            else:
+                raise ValueError("Unsupported amount of channels.")
         else:
             raise ValueError("Unsupported amount of channels.")
-    else:
-        raise ValueError("Unsupported amount of channels.")
 
 
     if gray_image.dtype == uint8:
@@ -115,9 +114,9 @@ def prepare_image_for_binarization(image: NDArray, max_side_size_px: int = 2048,
         v: int = int(blur_value) | 1
         if v < 3:
             v = 3
-        image = cv2.GaussianBlur(g_image, (v, v), 0)
+        g_image = cv2.GaussianBlur(g_image, (v, v), 0)
 
-    return image
+    return g_image
 
 
 def binarize_document(image: NDArray) -> NDArray:
@@ -276,7 +275,7 @@ def binarize_photo(image: NDArray,
     photo: NDArray = clahe.apply(photo)
 
     # Blurring
-    photo_float: NDArray = photo.astype(np.float32) / 255.0
+    photo_float: NDArray = photo.astype(float32) / 255.0
 
     blur_1: NDArray = cv2.GaussianBlur(photo_float,
                                        (0, 0),
@@ -290,7 +289,7 @@ def binarize_photo(image: NDArray,
     # DoG
     dog: NDArray = blur_1 - dog_mult * blur_2
     e_dog: NDArray = 1.0 + tanh(contrast_v * (dog - shift_threshold))
-    normalized: NDArray = clip(e_dog * 127.5, 0, 255).astype(np.uint8)
+    normalized: NDArray = clip(e_dog * 127.5, 0, 255).astype(uint8)
 
     # Binarizing
     _, bin_image = cv2.threshold(normalized, threshold, 255, cv2.THRESH_BINARY)
@@ -300,8 +299,8 @@ def binarize_photo(image: NDArray,
         bin_image = cv2.resize(bin_image, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_NEAREST)
 
     # Removing noise
-    remove_noise(bin_image, min_size=45, remove_black=True)
-    remove_noise(bin_image, min_size=45, remove_black=False)
+    bin_image = remove_noise(bin_image, min_size=45, remove_black=True)
+    bin_image = remove_noise(bin_image, min_size=45, remove_black=False)
 
     return bin_image
 
@@ -319,20 +318,20 @@ def binarize_image(image: NDArray, image_type: ImageTypes)  -> NDArray:
 
     """
     # Preparing
-    image = prepare_image_for_binarization(image.copy())
+    prepared_image = prepare_image_for_binarization(image)
 
     # Validation of parameters
-    if image.size == 0:
+    if prepared_image.size == 0:
         raise ValueError("Empty image.")
     if not isinstance(image_type, ImageTypes):
         raise ValueError("Value of the parameter 'type' should be ImageTypes type.")
 
     if image_type == ImageTypes.DOCUMENT:
-        return binarize_document(image)
+        return binarize_document(prepared_image)
     if image_type == ImageTypes.LINEART:
-        return binarize_lineart(image)
+        return binarize_lineart(prepared_image)
 
-    return binarize_photo(image)
+    return binarize_photo(prepared_image)
 
 
 def get_fitted_image(image: NDArray, printer_conf: PrinterConfiguration, fitting_mode: ImageFittingModes) -> FittedImage:
@@ -355,17 +354,10 @@ def get_fitted_image(image: NDArray, printer_conf: PrinterConfiguration, fitting
     working_area: list[int] = get_work_area_without_margins(printer_conf)
     width_mm: int = working_area[0]
     height_mm: int = working_area[1]
+    height_px, width_px = image.shape[:2]
 
     # Getting value of ratio
-    height_px, width_px = image.shape
-
-    modes: dict[ImageFittingModes, float] = {ImageFittingModes.INSIDE : min(width_mm / width_px, height_mm / height_px),
-                                             ImageFittingModes.BY_WIDTH : width_mm / width_px,
-                                             ImageFittingModes.BY_HEIGHT : height_mm / height_px}
-
-    ratio: float = modes.get(fitting_mode, None)
-    if ratio is None:
-        raise ValueError(f"Unsupported fitting mode: {fitting_mode}. Only available: {list(modes.keys())}")
+    ratio: float = get_ratio_mm_px(image, printer_conf, fitting_mode)
 
     s_width_px: int = max(1, int(round(width_px * ratio)))
     s_height_px: int = max(1, int(round(height_px * ratio)))

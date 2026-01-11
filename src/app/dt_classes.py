@@ -1,13 +1,11 @@
 """
 Module for dataclasses of the project.
 """
-from dataclasses import dataclass
 
-import numpy as np
-from numpy import ndarray
+from dataclasses import dataclass
+from numpy import ndarray, sqrt as nsqrt
 from numpy.typing import NDArray
 from typing import Any
-
 from app.enums import ImageTypes
 
 
@@ -82,7 +80,7 @@ def _is_valid_tuple(p_name: str,
             raise ValueError(f"Values inside of '{p_name}' suppose to be greater than {min_value}")
 
     if max_value is not None:
-        if any(value > min_value for value in t):
+        if any(value > max_value for value in t):
             raise ValueError(f"Values inside of '{p_name}' suppose to be lower than {max_value}")
 
 
@@ -104,6 +102,7 @@ class PrinterConfiguration:
     a_travel_mm_s: int                      # Average travel speed in mm per second
     lift_up_s: float                        # Amount of time in second needed to lift pen up from z_down_mm to z_up_mm
     lift_down_s: float                      # Amount of time in seconds needed to lift pen down from z_up_mm to z_down
+    pen_width_mm: float                     # Width of drawing element in mm
 
     def __init__(self,
                  work_area_width_mm: float,
@@ -117,7 +116,8 @@ class PrinterConfiguration:
                  a_draw_mm_s: int,
                  a_travel_mm_s: int,
                  lift_up_s: float,
-                 lift_down_s: float) -> None:
+                 lift_down_s: float,
+                 pen_width_mm: float) -> None:
         """
         Constructor for instances of class PrinterConfiguration.
         Raises:
@@ -136,6 +136,7 @@ class PrinterConfiguration:
             a_travel_mm_s(int): Average travel speed in mm per second
             lift_up_s(float): Amount of time in second needed to lift pen up from z_down_mm to z_up_mm
             lift_down_s(float): Amount of time in seconds needed to lift pen down from z_up_mm to z_down
+            pen_width_mm(float): Width of drawing element in mm
         """
 
         # work_area_width_mm
@@ -185,6 +186,10 @@ class PrinterConfiguration:
         #a_travel_mm_s
         _is_valid_param("a_travel_mm_s", a_travel_mm_s, int, 0)
 
+        #pen_width_mm
+        _is_valid_param("pen_width_mm", pen_width_mm, float, 0.0)
+
+
         object.__setattr__(self,"work_area_width_mm",       work_area_width_mm)
         object.__setattr__(self,"work_area_height_mm",      work_area_height_mm)
         object.__setattr__(self,"working_area_margins_mm",  working_area_margins_mm)
@@ -197,6 +202,7 @@ class PrinterConfiguration:
         object.__setattr__(self,"a_travel_mm_s",            a_travel_mm_s)
         object.__setattr__(self,"lift_up_s",                lift_up_s)
         object.__setattr__(self,"lift_down_s",              lift_down_s)
+        object.__setattr__(self,"pen_width_mm",             pen_width_mm)
 
 
 @dataclass(slots=True, init=False, frozen=True)
@@ -233,10 +239,10 @@ class FittedImage:
             raise ValueError("Empty image.")
 
         # canvas_size
-        _is_valid_tuple("canvas_size", canvas_size, tuple, 2)
+        _is_valid_tuple("canvas_size", canvas_size, int, 2)
 
         # offset
-        _is_valid_tuple("offset", offset, tuple, 2)
+        _is_valid_tuple("offset", offset, int, 2)
 
 
         object.__setattr__(self,"resized_image",      resized_image)
@@ -254,7 +260,7 @@ class VectorPart:
     length_px: float                                # Length of path in pixels
     parent_id: int | None                           # ID of a parent
     bounding_box: dict[str, tuple[float, float]]    # Bounding box. Left upper corner. Right upper corner. Left lower corner. Right lower cornet.
-    is_hole: bool                                   # If this vector part is hole.
+    is_hole: bool                                   # If this vector part is hole
 
     def __init__(self,
                  points: NDArray,
@@ -310,28 +316,6 @@ class VectorPart:
         object.__setattr__(self,"parent_id",    parent_id)
         object.__setattr__(self,"bounding_box", bounding_box)
         object.__setattr__(self,"is_hole",      is_hole)
-
-    @staticmethod
-    def get_bounding_box_from_bounds(min_x: float,
-                                     min_y: float,
-                                     max_x: float,
-                                     max_y: float) -> dict[str, tuple[float, float]]:
-        """
-        Gets you bounding box from bounds.
-        Args:
-            min_x(float): Min x.
-            min_y(float): Min y.
-            max_x(float): Max x.
-            max_y(float): Max y.
-
-        Returns:
-            dict[str, tuple[float, float]]: Bounding box.
-        """
-
-        return {"Right_Upper":  (max_x, min_y),
-                "Left_Upper":   (min_x, min_y),
-                "Right_Lower":  (max_x, max_y),
-                "Left_Lower":   (min_x, max_y)}
 
 
 @dataclass(slots=True, init=False, frozen=True)
@@ -415,9 +399,10 @@ class AnalyzedVectorPart:
     points_mm: NDArray                                   # Array of points (x, y) in mm
     length_mm: float                                     # Length of path in mm
     bounding_box_mm: dict[str, tuple[float, float]]      # Bounding box in mm
-    area_mm: float                                       # Area of spot
-    draw_time_s: float                                   # Rough estimated draw time in seconds
+    ink_area_mm2: float                                  # Area that will be inked in mm^2
     is_closed: bool                                      # True if this vector part is closed, otherwise False
+    is_hole: bool                                        # If this vector part is hole
+    draw_time_s: float                                   # Estimated draw time in seconds
     center_mm: tuple[float, float]                       # Center of vector part
     start_point_mm: tuple[float, float]                  # Starting point of polyline
     end_point_mm: tuple[float, float]                    # Ending point of polyline
@@ -428,9 +413,10 @@ class AnalyzedVectorPart:
                  points_mm: NDArray,
                  length_mm: float,
                  bounding_box_mm: dict[str, tuple[float, float]],
-                 area_mm: float,
+                 ink_area_mm2: float,
                  draw_time_s: float,
                  is_closed: bool,
+                 is_hole: bool,
                  center_mm: tuple[float, float],
                  start_point_mm: tuple[float, float],
                  end_point_mm: tuple[float, float]) -> None:
@@ -441,9 +427,10 @@ class AnalyzedVectorPart:
             points_mm(NDArray): Array of points (x, y) in mm.
             length_mm(float): Length of path in mm.
             bounding_box_mm(dict[str, tuple[float, float]):
-            area_mm(float): Aray of spot.
+            ink_area_mm2(float): Area that will be inked in mm^2.
             draw_time_s(float): Estimated draw time in seconds.
             is_closed(bool): True if this vector part is closed, otherwise False.
+            is_hole(bool): True if this vector part is hole, otherwise False.
             center_mm(tuple[float, float]): Center of vector part.
             start_point_mm(tuple[float, float]): Starting point of polyline.
             end_point_mm(tuple[float, float]): Ending point of polyline.
@@ -472,10 +459,10 @@ class AnalyzedVectorPart:
             raise TypeError("Parameter 'bounding_box_mm' has to be dict.")
         if any(not isinstance(value, str) for value in bounding_box_mm.keys()):
             raise TypeError("All keys in 'bounding_box_mm' has to be str.")
-        [_is_valid_tuple("bounding_box_mm", value, float, 2) for value in bounding_box_mm]
+        [_is_valid_tuple("bounding_box_mm", value, float, 2) for value in bounding_box_mm.values()]
 
         # area_mm
-        _is_valid_param("area_mm", area_mm, float, 0.0)
+        _is_valid_param("ink_area_mm2", ink_area_mm2, float, 0.0)
 
         # draw_time_s
         _is_valid_param("draw_time_s", draw_time_s, float, 0.0)
@@ -483,23 +470,27 @@ class AnalyzedVectorPart:
         # is_closed
         _is_valid_param("is_closed", is_closed, bool)
 
+        # is_hole
+        _is_valid_param("is_hole", is_hole, bool)
+
         # center_mm
-        _is_valid_tuple("center_mm", center_mm, tuple, 2)
+        _is_valid_tuple("center_mm", center_mm, float, 2)
 
         # start_point_mm
-        _is_valid_tuple("start_point_mm", start_point_mm, tuple, 2)
+        _is_valid_tuple("start_point_mm", start_point_mm, float, 2)
 
         # end_point_mm
-        _is_valid_tuple("end_point_mm", end_point_mm, tuple, 2)
+        _is_valid_tuple("end_point_mm", end_point_mm, float, 2)
 
 
         object.__setattr__(self, "vector_part",      vector_part)
         object.__setattr__(self, "points_mm",        points_mm)
         object.__setattr__(self, "length_mm",        length_mm)
         object.__setattr__(self, "bounding_box_mm",  bounding_box_mm)
-        object.__setattr__(self, "area_mm",          area_mm)
+        object.__setattr__(self, "ink_area_mm2",     ink_area_mm2)
         object.__setattr__(self, "draw_time_s",      draw_time_s)
         object.__setattr__(self, "is_closed",        is_closed)
+        object.__setattr__(self, "is_hole",          is_hole)
         object.__setattr__(self, "center_mm",        center_mm)
         object.__setattr__(self, "start_point_mm",   start_point_mm)
         object.__setattr__(self, "end_point_mm",     end_point_mm)
@@ -511,13 +502,63 @@ class ProcessedImage:
     Data class for processed image data.
     """
 
-    _source_image: NDArray
-    _gray_scale_image: NDArray
-    _binary_image: NDArray
-    _image_type: ImageTypes
+    _source_image: NDArray                                # Image in its unchanged state
+    _gray_scale_image: NDArray                            # GrayScale image
+    _binary_image: NDArray                                # Binary image
+    _image_type: ImageTypes                               # Image type
+    _vector_parts: list[VectorPart]                       # List of vector parts
+    _analyzed_vector_parts: list[AnalyzedVectorPart]      # List of analyzed vector parts
+    _total_ink_area_mm2: float                            # Total area to of vector parts to be inked in mm
+    _draw_time_s: float                                   # Estimated draw time in seconds
+
+    # Functions
+
+    def get_ink_total_area(self) -> float:
+        """
+        Getting total area of image's vector parts to be inked in mm*2
+        Returns:
+            float: Total area to be inked.
+        """
+        total_area: float = 0.0
+
+        if self.analyzed_vector_parts is None:
+            return 0.0
+
+        for part in self.analyzed_vector_parts:
+            if not part.is_hole:
+                total_area += part.ink_area_mm2
+
+        return total_area
 
 
+    def get_rough_draw_time_estimation(self, printer_conf: PrinterConfiguration) -> float:
+        """
+        Gets rough estimation of drawing time.
+        Args:
+            printer_conf(PrinterConfiguration): Printer configuration:
+        Returns:
+            float: Rough drawing time.
+        """
 
+        total_draw_time: float = 0.0
+
+        if self.analyzed_vector_parts is None:
+            return 0.0
+
+        prev_end_point_mm: tuple[float, float] = (0.0, 0.0)
+        for part in self.analyzed_vector_parts:
+
+            # Euclidian distance
+            alpha_len: float = abs(prev_end_point_mm[0] - part.start_point_mm[0])
+            beta_len: float = abs(prev_end_point_mm[1] - part.start_point_mm[1])
+            distance: float = nsqrt(alpha_len ** 2 + beta_len ** 2)
+
+            travel_time: float = distance / printer_conf.a_travel_mm_s
+            total_draw_time += travel_time + part.draw_time_s
+
+            prev_end_point_mm = part.end_point_mm
+
+        return total_draw_time
 
     # Getters
 
@@ -561,6 +602,44 @@ class ProcessedImage:
         return self._image_type
 
 
+    @property
+    def vector_parts(self) -> list[VectorPart]:
+        """
+        Getter for vector_parts.
+        Returns:
+            list[VectorPart]: List of vector parts.
+        """
+        return self._vector_parts
+
+
+    @property
+    def analyzed_vector_parts(self) -> list[AnalyzedVectorPart]:
+        """
+        Getter for analyzed_vector_parts.
+        Returns:
+            list[AnalyzedVectorPart]: List of analyzed vector parts.
+        """
+        return self._analyzed_vector_parts
+
+    @property
+    def total_ink_area_mm2(self) -> float:
+        """
+        Getter for total_area_mm.
+        Returns:
+            float: Total area of vector parts in mm^2 to be inked.
+        """
+        return self._total_ink_area_mm2
+
+
+    @property
+    def draw_time_s(self) -> float:
+        """
+        Getter for draw_time_s.
+        Returns:
+            float: Estimated draw time is seconds.
+        """
+        return self._draw_time_s
+
     # Setters
 
     @source_image.setter
@@ -578,7 +657,7 @@ class ProcessedImage:
             Returns nothing.
         """
 
-        if not isinstance(source_image, np.ndarray):
+        if not isinstance(source_image, ndarray):
             raise TypeError("Parameter 'source_image' has to be a numpy array.")
 
         if source_image.size == 0:
@@ -602,7 +681,7 @@ class ProcessedImage:
             Returns nothing.
         """
 
-        if not isinstance(gray_scale_image, np.ndarray):
+        if not isinstance(gray_scale_image, ndarray):
             raise TypeError("Parameter 'gray_scale' has to be a numpy array.")
 
         if gray_scale_image.size == 0:
@@ -629,7 +708,7 @@ class ProcessedImage:
             Returns nothing.
         """
 
-        if not isinstance(binary_image, np.ndarray):
+        if not isinstance(binary_image, ndarray):
             raise TypeError("Parameter 'binary_image' has to be a numpy array.")
 
         if binary_image.size == 0:
@@ -658,3 +737,90 @@ class ProcessedImage:
             raise TypeError("Parameter 'image_type' has to be a ImageTypes.")
 
         self._image_type = image_type
+
+
+    @vector_parts.setter
+    def vector_parts(self, vector_parts: list[VectorPart]) -> None:
+        """
+        Setter for vector parts.
+        Args:
+            vector_parts(list[VectorPart]): Vector parts.
+
+        Raises:
+            TypeError: If vector_parts is not a list of VectorParts.
+        Returns:
+            Returns nothing.
+        """
+
+        if not isinstance(vector_parts, list):
+            raise TypeError("Parameter 'vector_parts' has to be a list.")
+
+        if any(not isinstance(value, VectorPart) for value in vector_parts):
+            raise TypeError("Parameter 'vector_parts' has to be a list of VectorParts.")
+
+        self._vector_parts = vector_parts
+
+
+    @analyzed_vector_parts.setter
+    def analyzed_vector_parts(self, analyzed_vector_parts: list[AnalyzedVectorPart]) -> None:
+        """
+        Setter for analyzed vector parts.
+        Args:
+            analyzed_vector_parts(list[AnalyzedVectorPart]): Analyzed vector parts.
+        Raises:
+            TypeError: If vector_parts is not a list of AnalyzedVectorParts.
+        Returns:
+            Returns nothing.
+        """
+
+        if not isinstance(analyzed_vector_parts, list):
+            raise TypeError("Parameter 'analyzed_vector_parts' has to be a list.")
+
+        if any(not isinstance(value, AnalyzedVectorPart) for value in analyzed_vector_parts):
+            raise TypeError("Parameter 'analyzed_vector_parts' has to be a list of AnalyzedVectorParts.")
+
+        self._analyzed_vector_parts = analyzed_vector_parts
+
+    @total_ink_area_mm2.setter
+    def total_ink_area_mm2(self, total_ink_area_mm2: float) -> None:
+        """
+        Setter for total_area_mm.
+        Args:
+            total_ink_area_mm2(float): Total area in mm^2 to be inked.
+        Raises:
+            TypeError: If total_ink_area_mm2 is not a float.
+            ValueError: If total_ink_area_mm2 is less than 0.
+        Returns:
+            Returns nothing.
+        """
+
+        if not isinstance(total_ink_area_mm2, float):
+            raise TypeError("Parameter 'total_ink_area_mm2' has to be a float.")
+
+        if total_ink_area_mm2 < 0.0:
+            raise ValueError("Parameter 'total_ink_area_mm2' is less than 0.")
+
+        self._total_ink_area_mm2 = total_ink_area_mm2
+
+
+    @draw_time_s.setter
+    def draw_time_s(self, draw_time_s: float) -> None:
+        """
+        Setter for draw_time_s.
+        Args:
+            draw_time_s(float): Draw time is seconds.
+        Raises:
+            TypeError: If draw_time_s is not a float.
+            ValueError: If draw_time_s is 0 or less than 0.
+        Returns:
+            Returns nothing.
+        """
+        if not isinstance(draw_time_s, float):
+            raise TypeError("Parameter 'draw_time_s' has to be a float.")
+
+        if draw_time_s <= 0.0:
+            raise ValueError("Parameter 'draw_time_s' is 0 or less than 0.")
+
+        self._draw_time_s = draw_time_s
+
+
