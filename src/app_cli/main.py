@@ -21,7 +21,7 @@ def main() -> None:
 
     printer: Printers = Printers.ENDER_3
     image_path: Path = Path("../../tests/data/images/vagner.jpg").resolve()
-    dst_path: Path = Path.cwd() / "code.gcode"
+    dst_path: Path = Path.cwd() / "code"
 
     image_to_gcode(image_path       = image_path,
                    output_path      = dst_path,
