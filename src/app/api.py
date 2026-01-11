@@ -11,7 +11,7 @@ from app.core.printer_config import get_configuration
 from app.core.vector_part_analyzing import analyze_vector_parts
 from app.core.vectorization import vectorize_image
 from app.enums import ImageFittingModes, ImageTypes
-from src.app.enums import Printers
+from app.enums import Printers
 from app.dt_classes import PrinterConfiguration, FittedImage, VectorPart, AnalyzedVectorPart
 
 # Logger of module

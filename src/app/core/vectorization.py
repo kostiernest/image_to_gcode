@@ -245,7 +245,7 @@ def vectorize_image(image: NDArray, image_type: ImageTypes) -> list[VectorPart]:
                           opttolerance     = v_config.optimization_tolerance)
 
     if curves is None:
-        logger.info("Potrace didn't find any curves.")
+        logger.critical("Potrace didn't find any curves.")
         return []
 
     # Getting parts

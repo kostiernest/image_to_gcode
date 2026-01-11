@@ -182,9 +182,9 @@ def get_fitted_image(image: NDArray, printer_conf: PrinterConfiguration, fitting
     x_canvas: int = int(round((canvas_w / 2) - (r_width / 2)))
     y_canvas: int = int(round((canvas_h / 2) - (r_height / 2)))
 
-    fitted_image: FittedImage = FittedImage(resized_image = resized_image,
-                                            canvas_size = (canvas_h, canvas_w),
-                                            offset=(x_canvas, y_canvas))
+    fitted_image: FittedImage = FittedImage(resized_image   = resized_image,
+                                            canvas_size     = (canvas_h, canvas_w),
+                                            offset          = (x_canvas, y_canvas))
 
     return fitted_image
 

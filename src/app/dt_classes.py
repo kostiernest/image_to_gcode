@@ -369,6 +369,7 @@ class VectorizationConfig:
         object.__setattr__(self,"min_area_px",              min_area_px)
         object.__setattr__(self,"simplify_epsilon_px",      simplify_epsilon_px)
 
+
 @dataclass(slots=True, init=False, frozen=True)
 class AnalyzedVectorPart:
     """

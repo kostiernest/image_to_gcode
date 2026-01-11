@@ -23,7 +23,7 @@ def load_image(image_path: str | PathLike[str]) -> NDArray:
     """
     path: Path = Path(image_path)
 
-    if not path.exists() or not path.is_file() or not path.suffix in [".png", ".jpg", ".jpeg", ".tiff", ".jfif"]:
+    if not path.exists() or not path.is_file() or not path.suffix.lower() in [".png", ".jpg", ".jpeg", ".tiff", ".jfif"]:
         raise RuntimeError(f"Invalid image path: {image_path}. Path should belong to the image in format ['.png', '.jpg', '.jpeg', '.tiff', '.jfif'].")
 
     img = cv2.imread(str(image_path), cv2.IMREAD_UNCHANGED)

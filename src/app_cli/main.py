@@ -16,11 +16,16 @@ def main() -> None:
 
     # Setting up logging
 
-    setup_logging(Path("../app/utils/logger_config.yaml").resolve())
+    BASE_DIR: Path = Path(__file__).resolve().parent.parent
+    CONF_DIR: Path = BASE_DIR / "app" / "utils"
+    PHOTOS_DIR: Path = BASE_DIR.parent / "tests" / "data" / "images"
+
+
+    setup_logging(BASE_DIR / CONF_DIR /  "logger_config.yaml")
 
     printer: Printers = Printers.ENDER_3
-    image_path: Path = Path("../../tests/data/images/vagner_photo.jpg").resolve()
-    dst_path: Path = Path.cwd() / "code"
+    image_path: Path = PHOTOS_DIR / "vagner_photo.jpg"
+    dst_path: Path = BASE_DIR.parent
 
     image_to_gcode(image_path       = image_path,
                    output_path      = dst_path,
