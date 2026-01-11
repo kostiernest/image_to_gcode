@@ -2,8 +2,10 @@
 CLI Module to use application from console.
 """
 from pathlib import Path
-from app import image_to_gcode, Printers, setup_logging
 
+from app.api import image_to_gcode
+from app.enums import Printers
+from app.utils.logging_setup import setup_logging
 
 
 def main() -> None:
@@ -14,16 +16,17 @@ def main() -> None:
     """
 
     # Setting up logging
-    setup_logging(Path("../src/app/utils/logger_config.yaml").resolve())
+
+    setup_logging(Path("../app/utils/logger_config.yaml").resolve())
 
     printer: Printers = Printers.ENDER_3
     image_path: Path = Path("../../tests/data/images/vagner.jpg").resolve()
     dst_path: Path = Path.cwd() / "code.gcode"
 
-    image_to_gcode(image_path = image_path,
-                   output_path = dst_path,
-                   target_duration= 60,
-                   printer=printer)
+    image_to_gcode(image_path       = image_path,
+                   output_path      = dst_path,
+                   target_duration  = 60,
+                   printer          = printer)
 
 
 

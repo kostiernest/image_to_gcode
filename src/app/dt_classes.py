@@ -80,8 +80,11 @@ class PrinterConfiguration:
              not isinstance(lift_down_s, float))):
             raise TypeError("Parameters 'z_up_mm', 'z_down_mm', 'lift_up_s', 'lift_down_s' has to be float.")
 
-        if not all(value > 0 for value in [z_up_mm, z_down_mm, lift_up_s, lift_down_s]):
-            raise ValueError("Parameters 'z_up_mm', 'z_down_mm', 'lift_up_s', 'lift_down_s' has to be bigger than 0")
+        if not all(value > 0 for value in [z_up_mm, lift_up_s, lift_down_s]):
+            raise ValueError("Parameters 'z_up_mm',  'lift_up_s', 'lift_down_s' has to be bigger than 0")
+
+        if not (z_down_mm <= 0):
+            raise ValueError("Parameter 'z_down_mm' has to be less or equal to 0.")
 
         # draw_mm_s, travel_mm_s, max_mm_s, a_draw_mm_s, a_travel_mm_s
         if (not isinstance(draw_mm_s, int) or
@@ -94,17 +97,17 @@ class PrinterConfiguration:
         if not all(value > 0 for value in [draw_mm_s, travel_mm_s, max_mm_s, a_draw_mm_s, a_travel_mm_s]):
             raise ValueError("Parameters 'draw_mm_s', 'travel_mm_s', 'max_mm_s', 'a_draw_mm_s', 'a_travel_mm_s' has to be bigger than 0")
 
-        self.__setattr__("work_area_mm", work_area_mm)
-        self.__setattr__("working_area_margins_mm", working_area_margins_mm)
-        self.__setattr__("z_up_mm", z_up_mm)
-        self.__setattr__("z_down_mm", z_down_mm)
-        self.__setattr__("draw_mm_s", draw_mm_s)
-        self.__setattr__("travel_mm_s", travel_mm_s)
-        self.__setattr__("max_mm_s", max_mm_s)
-        self.__setattr__("a_draw_mm_s", a_draw_mm_s)
-        self.__setattr__("a_travel_mm_s", a_travel_mm_s)
-        self.__setattr__("lift_up_s", lift_up_s)
-        self.__setattr__("lift_down_s", lift_down_s)
+        object.__setattr__(self,"work_area_mm",             work_area_mm)
+        object.__setattr__(self,"working_area_margins_mm",  working_area_margins_mm)
+        object.__setattr__(self,"z_up_mm",                  z_up_mm)
+        object.__setattr__(self,"z_down_mm",                z_down_mm)
+        object.__setattr__(self,"draw_mm_s",                draw_mm_s)
+        object.__setattr__(self,"travel_mm_s",              travel_mm_s)
+        object.__setattr__(self,"max_mm_s",                 max_mm_s)
+        object.__setattr__(self,"a_draw_mm_s",              a_draw_mm_s)
+        object.__setattr__(self,"a_travel_mm_s",            a_travel_mm_s)
+        object.__setattr__(self,"lift_up_s",                lift_up_s)
+        object.__setattr__(self,"lift_down_s",              lift_down_s)
 
 
 

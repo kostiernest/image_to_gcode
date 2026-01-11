@@ -63,10 +63,10 @@ def setup_logging(config_path: str | PathLike[str]) -> Logger:
     Creates and sets up the main logger of the project.
     Args:
         config_path(str | PathLike[str]): Path to the configuration file.
-
+    Raises:
+        RuntimeError: If config_path does not exist config file is not in yaml format.
     Returns:
           Logger: Return logger instance.
-
     """
 
     config_path: Path = Path(config_path)
