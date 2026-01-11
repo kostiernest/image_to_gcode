@@ -19,7 +19,7 @@ def main() -> None:
     setup_logging(Path("../app/utils/logger_config.yaml").resolve())
 
     printer: Printers = Printers.ENDER_3
-    image_path: Path = Path("../../tests/data/images/text.png").resolve()
+    image_path: Path = Path("../../tests/data/images/vagner_photo.jpg").resolve()
     dst_path: Path = Path.cwd() / "code"
 
     image_to_gcode(image_path       = image_path,

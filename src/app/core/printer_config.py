@@ -60,9 +60,12 @@ def get_work_area_without_margins(printer_conf: PrinterConfiguration) -> list[in
         list[int]: Work area without margins.
     """
 
-    return [printer_conf.work_area_mm[0]
+    width_mm: float = printer_conf.work_area_width_mm
+    height_mm: float = printer_conf.work_area_height_mm
+
+    return [width_mm
             - (printer_conf.working_area_margins_mm['left'] + printer_conf.working_area_margins_mm['right']),
-            printer_conf.work_area_mm[1]
+            height_mm
             - (printer_conf.working_area_margins_mm['front'] + printer_conf.working_area_margins_mm['back'])]
 
 

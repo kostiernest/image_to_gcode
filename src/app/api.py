@@ -8,10 +8,11 @@ from app.core.image_analyzing import get_image_type_by_heuristics
 from app.core.image_loader import load_image
 from app.core.preprocess import image_to_grayscale, get_fitted_image, get_image_placement, prepare_image_for_vectorization
 from app.core.printer_config import get_configuration
+from app.core.vector_part_analyzing import analyze_vector_parts
 from app.core.vectorization import vectorize_image
 from app.enums import ImageFittingModes, ImageTypes
 from src.app.enums import Printers
-from app.dt_classes import PrinterConfiguration, FittedImage, VectorPart
+from app.dt_classes import PrinterConfiguration, FittedImage, VectorPart, AnalyzedVectorPart
 
 # Logger of module
 logger: Logger = getLogger(__name__)
@@ -43,6 +44,13 @@ def image_to_gcode(image_path: str | PathLike[str],
     # Vectorizing
     vector_parts: list[VectorPart] = vectorize_image(image, image_type)
     logger.debug("Image successfully vectorized.")
+
+    # Analyzing vector parts
+    analyzed_vector_parts: list[AnalyzedVectorPart] = analyze_vector_parts(vector_parts     = vector_parts,
+                                                                           image            = image,
+                                                                           printer_config   = printer_configuration,
+                                                                           fitting_mode     = fitting_mode)
+    logger.debug("Parts of vectorized image analyzed successfully.")
 
 
     # Preprocessing image by resizing it and fitting in to the working plane

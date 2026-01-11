@@ -38,8 +38,7 @@ def image_to_grayscale(image: NDArray) -> NDArray:
             image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         #BRG with alpha
         elif channels_num == 4:
-            bgr = cv2.cvtColor(image, cv2.COLOR_BGRA2BGR)
-            image = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+            image = cv2.cvtColor(image, cv2.COLOR_BGRA2GRAY)
         else:
             raise ValueError("Unsupported amount of channels.")
     else:
@@ -89,7 +88,7 @@ def binarize_image(image: NDArray, image_type: ImageTypes)  -> NDArray:
 def prepare_image_for_vectorization(image: NDArray, image_type: ImageTypes, max_side_size_px: int = 2048, blur_value: int = 1) -> NDArray:
     """
     Prepares image for vectorization.
-    Resizes it so later vectorization will pass smoothly and in moderated and time and slightly blurs it if necessary.
+    Resizes it so later vectorization will pass smoothly and in moderated time and slightly blurs it if necessary.
     Uses gaussian blur.
     Basically this function normalizes image.
     Args:
@@ -159,19 +158,19 @@ def get_fitted_image(image: NDArray, printer_conf: PrinterConfiguration, fitting
     width_mm: int = working_area[0]
     height_mm: int = working_area[1]
 
-    # Getting value of scale
-    height_px, weight_px = image.shape
+    # Getting value of ratio
+    height_px, width_px = image.shape
 
-    modes: dict[ImageFittingModes, float] = {ImageFittingModes.INSIDE : min(width_mm / weight_px, height_mm / height_px),
-                                             ImageFittingModes.BY_WIDTH : width_mm / weight_px,
+    modes: dict[ImageFittingModes, float] = {ImageFittingModes.INSIDE : min(width_mm / width_px, height_mm / height_px),
+                                             ImageFittingModes.BY_WIDTH : width_mm / width_px,
                                              ImageFittingModes.BY_HEIGHT : height_mm / height_px}
 
-    scale: float = modes.get(fitting_mode, None)
-    if scale is None:
+    ratio: float = modes.get(fitting_mode, None)
+    if ratio is None:
         raise ValueError(f"Unsupported fitting mode: {fitting_mode}. Only available: {list(modes.keys())}")
 
-    s_width_px: int = max(1, int(round(weight_px * scale)))
-    s_height_px: int = max(1, int(round(height_px * scale)))
+    s_width_px: int = max(1, int(round(width_px * ratio)))
+    s_height_px: int = max(1, int(round(height_px * ratio)))
 
     # Resizing
     resized_image = cv2.resize(image, (s_width_px, s_height_px), interpolation=cv2.INTER_AREA)
