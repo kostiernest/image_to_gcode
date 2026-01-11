@@ -211,14 +211,14 @@ class VectorPart:
     points: NDArray                                 # Points of vector path
     length_px: float                                # Length of path in pixels
     parent_id: int | None                           # ID of a parent
-    bounding_box: dict[str, tuple[float, float]]    # Bounding box. Left upper corner. Right upper corner. Left lower corner. Right lower cornet.
+    bounding_box: tuple[float, float, float, float] # Bounding box. Left upper corner. Right upper corner. Left lower corner. Right lower cornet.
     is_hole: bool                                   # If this vector part is hole
 
     def __init__(self,
                  points: NDArray,
                  length_px: float,
                  parent_id: int | None,
-                 bounding_box: dict[str, tuple[float, float]],
+                 bounding_box: tuple[float, float, float, float],
                  is_hole: bool) -> None:
         """
         Construct for instance of class VectorPart.
@@ -226,7 +226,7 @@ class VectorPart:
             points(NDArray): Point of vector path.
             length_px(float): Length of pixels.
             parent_id(int | None): ID of a parent.
-            bounding_box(dict[str, tuple[float, float]]): Bounding box. Left upper corner. Right upper corner. Left lower corner. Right lower cornet.
+            bounding_box(tuple[float, float, float, float]): Bounding box. Left upper corner. Right upper corner. Left lower corner. Right lower cornet.
             is_hole(bool): If this vector part is hole.
         Raises:
             TypeError: If any parameters have wrong types.
@@ -249,15 +249,7 @@ class VectorPart:
             raise ValueError("Value of parameter 'parent_id' has be greater than 0.")
 
         # bounding_box
-        if not isinstance(bounding_box, dict):
-            raise TypeError("Parameter 'bounding_box' has to be dict.")
-
-        total_keys: set[str] = {"Right_Upper", "Left_Upper", "Right_Lower", "Left_Lower"}
-
-        if set(bounding_box.keys()) != total_keys:
-            raise ValueError("Wrong keys in 'bounding_box'.")
-
-        [_is_valid_tuple("bounding_box", value, float, 2) for value in bounding_box.values()]
+        _is_valid_tuple("bounding_box", bounding_box, float, 4, )
 
         # is_hole
         if not isinstance(is_hole, bool):
@@ -268,6 +260,7 @@ class VectorPart:
         object.__setattr__(self,"parent_id",    parent_id)
         object.__setattr__(self,"bounding_box", bounding_box)
         object.__setattr__(self,"is_hole",      is_hole)
+
 
 @dataclass(slots=True, init=False, frozen=True)
 class BinarizationConfig:
@@ -417,7 +410,7 @@ class AnalyzedVectorPart:
     vector_part: VectorPart                              # Basic VectorPart
     points_mm: NDArray                                   # Array of points (x, y) in mm
     length_mm: float                                     # Length of path in mm
-    bounding_box_mm: dict[str, tuple[float, float]]      # Bounding box in mm
+    bounding_box_mm: tuple[float, float, float, float]   # Bounding box in mm
     ink_area_mm2: float                                  # Area that will be inked in mm^2
     is_closed: bool                                      # True if this vector part is closed, otherwise False
     is_hole: bool                                        # If this vector part is hole
@@ -431,7 +424,7 @@ class AnalyzedVectorPart:
                  vector_part: VectorPart,
                  points_mm: NDArray,
                  length_mm: float,
-                 bounding_box_mm: dict[str, tuple[float, float]],
+                 bounding_box_mm: tuple[float, float, float, float],
                  ink_area_mm2: float,
                  draw_time_s: float,
                  is_closed: bool,
@@ -445,7 +438,7 @@ class AnalyzedVectorPart:
             vector_part(VectorPart): Basic VectorPart.
             points_mm(NDArray): Array of points (x, y) in mm.
             length_mm(float): Length of path in mm.
-            bounding_box_mm(dict[str, tuple[float, float]):
+            bounding_box_mm(tuple[float, float, float, float]): Bounding box in mm.
             ink_area_mm2(float): Area that will be inked in mm^2.
             draw_time_s(float): Estimated draw time in seconds.
             is_closed(bool): True if this vector part is closed, otherwise False.
@@ -474,11 +467,7 @@ class AnalyzedVectorPart:
         _is_valid_param("length_mm", length_mm, float, 0.0)
 
         # bounding_box_mm
-        if not isinstance(bounding_box_mm, dict):
-            raise TypeError("Parameter 'bounding_box_mm' has to be dict.")
-        if any(not isinstance(value, str) for value in bounding_box_mm.keys()):
-            raise TypeError("All keys in 'bounding_box_mm' has to be str.")
-        [_is_valid_tuple("bounding_box_mm", value, float, 2) for value in bounding_box_mm.values()]
+        _is_valid_tuple('bounding_box', bounding_box_mm, float,4, None, None)
 
         # area_mm
         _is_valid_param("ink_area_mm2", ink_area_mm2, float, 0.0)

@@ -18,19 +18,21 @@ class Printers(Enum):
     """
     Enum class for printers.
     """
-    ENDER_3 = "ENDER_3"
-    PRUSA_I3_MK3S = "PRUSA_I3_MK3S"
-    ANYCUBIC_I3_MEGA = "ANYCUBIC_I3_MEGA"
-    CUSTOM = "CUSTOM"
+    VZBOT_330_AWD       = "VZBOT_330_AWD"
+    VORON_2_4           = "VORON_2_4"
+    ENDER_3             = "ENDER_3"
+    PRUSA_I3_MK3S       = "PRUSA_I3_MK3S"
+    ANYCUBIC_I3_MEGA    = "ANYCUBIC_I3_MEGA"
+    CUSTOM              = "CUSTOM"
 
 @unique
 class ImageFittingModes(Enum):
     """
     Enum class for image fitting modes during preprocessing.
     """
-    INSIDE = "INSIDE"
-    BY_WIDTH = "BY_WIDTH"
-    BY_HEIGHT = "BY_HEIGHT"
+    INSIDE      = "INSIDE"
+    BY_WIDTH    = "BY_WIDTH"
+    BY_HEIGHT   = "BY_HEIGHT"
 
 @unique
 class ImageTypes(Enum):
@@ -38,9 +40,9 @@ class ImageTypes(Enum):
     Enum class for image types.
     """
 
-    PHOTO = "PHOTO"
-    DOCUMENT = "DOCUMENT"
-    LINEART = "LINEART"
+    PHOTO       = "PHOTO"
+    DOCUMENT    = "DOCUMENT"
+    LINEART     = "LINEART"
 
 
 

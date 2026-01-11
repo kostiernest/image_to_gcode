@@ -13,7 +13,9 @@ logger: Logger = getLogger(__name__)
 #Paths
 BASE_DIR: Path = Path(__file__).resolve().parent.parent
 CONF_DIR: Path = BASE_DIR / "config" / "printers"
-CONF_PATHS: dict[Printers, Path] = {Printers.ENDER_3            :  CONF_DIR / "ender_3_preset.yaml",
+CONF_PATHS: dict[Printers, Path] = {Printers.VZBOT_330_AWD      :  CONF_DIR / "vzbot_330_awd.yaml",
+                                    Printers.VORON_2_4          :  CONF_DIR / "voron_2_4.yaml",
+                                    Printers.ENDER_3            :  CONF_DIR / "ender_3_preset.yaml",
                                     Printers.PRUSA_I3_MK3S      :  CONF_DIR / "prusa_i3_mk3s.yaml",
                                     Printers.ANYCUBIC_I3_MEGA   :  CONF_DIR / "anycubic_i3_mega.yaml",
                                     Printers.CUSTOM             :  CONF_DIR / "custom_preset.yaml"}

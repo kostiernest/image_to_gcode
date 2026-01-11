@@ -2,7 +2,7 @@
 Module for everything that belongs to turning list of VectorParts into path to be converted into Gcode.
 """
 
-from app.dt_classes import ProcessedImage, AnalyzedVectorPart, PrinterConfiguration
+from app.dt_classes import AnalyzedVectorPart, PrinterConfiguration
 from numpy import zeros, argmin, allclose, sqrt as nsqrt, bool_, empty, float64, any as nany, minimum as nminimum, sum as nsum, argpartition
 from numpy.typing import NDArray
 
@@ -68,20 +68,18 @@ def get_nearest_point(points_mm: NDArray,
     return vertex
 
 
-def get_path_tsp(image: ProcessedImage, start_pos_mm: tuple[float, float], closed_candidates_num: int = 32) -> list[tuple[int, int, int]]:
+def get_path_tsp(parts: list[AnalyzedVectorPart], start_pos_mm: tuple[float, float], closed_candidates_num: int = 32) -> list[tuple[int, int, int]]:
     """
     Uses greedy nearest-neighbor algorithm (from Traveling Salesman Problem) to find path with lowers total draw time.
     Args:
-        image(ProcessedImage): Processed Image.
+        parts(list[AnalyzedVectorPart]): List of analyzed vector parts.
         start_pos_mm(tuple[float, float]): Starting point in mm.
         closed_candidates_num(int): Number of top candidates that will be overviewed during proces of finding nearest between closed vector parts.
 
     Returns:
         list[tuple[int, int, int]]: Path as list of VectorPart indexes and flip switches and index of starting point.
     """
-    parts_num: int = len(image.analyzed_vector_parts)
-
-    vector_parts: list[AnalyzedVectorPart] = image.analyzed_vector_parts
+    parts_num: int = len(parts)
 
     # If parts empty
     if parts_num == 0:
@@ -98,7 +96,7 @@ def get_path_tsp(image: ProcessedImage, start_pos_mm: tuple[float, float], close
     end: NDArray = empty(shape=(parts_num, 2), dtype=float64)
     centers: NDArray = empty(shape=(parts_num, 2), dtype=float64)
 
-    for index, part in enumerate(vector_parts, start=0):
+    for index, part in enumerate(parts, start=0):
         closed[index] = part.is_closed
         start[index] = part.start_point_mm
         end[index] = part.end_point_mm
@@ -166,7 +164,7 @@ def get_path_tsp(image: ProcessedImage, start_pos_mm: tuple[float, float], close
 
             # Getting nearest vector, but this time only for top n candidates
             for index in cand_indexes:
-                part: AnalyzedVectorPart =vector_parts[int(index)]
+                part: AnalyzedVectorPart =parts[int(index)]
                 points_mm: NDArray[float64] = part.points_mm
 
                 if points_mm.shape[0] >= 2 and allclose(points_mm[0], points_mm[-1]):
@@ -200,7 +198,7 @@ def get_path_tsp(image: ProcessedImage, start_pos_mm: tuple[float, float], close
         path.append((best_index, flipping, start_vertex_index))
 
         # And after everything we need to update current position
-        part: AnalyzedVectorPart = vector_parts[best_index]
+        part: AnalyzedVectorPart = parts[best_index]
 
         if part.is_closed:
             points_mm: NDArray[float64] = part.points_mm
@@ -268,14 +266,14 @@ def get_entry_exit_points(part: AnalyzedVectorPart, flip: bool, start_vertex_ind
     return point, point
 
 
-def get_path_duration_s(image: ProcessedImage,
+def get_path_duration_s(parts: list[AnalyzedVectorPart],
                         printer_config: PrinterConfiguration,
                         path: list[tuple[int, int,int]],
                         start_pos_mm: tuple[float, float]) -> float:
     """
     Estimates amount of seconds it will take printer to finish image.
     Args:
-        image(ProcessedImage): Processed Image.
+        parts(list[AnalyzedVectorPart]: List of analyzed vector parts.
         printer_config(PrinterConfiguration): Printer configuration.
         path(list[tuple[int, int,int]]): Path as list of VectorPart indexes and flip switches and index of starting point.
         start_pos_mm(tuple[float, float]): Starting point.
@@ -292,7 +290,6 @@ def get_path_duration_s(image: ProcessedImage,
     if printer_config.a_travel_mm_s <= 0:
         raise ValueError("Travel speed cannot be less or equal to zero.")
 
-    parts: list[AnalyzedVectorPart] = image.analyzed_vector_parts
 
     # Variables to store durations
     total_draw_duration: float = 0.0
@@ -303,7 +300,6 @@ def get_path_duration_s(image: ProcessedImage,
     for part_index, flip, vertex_index in path:
 
         part: AnalyzedVectorPart = parts[part_index]
-
 
         entry_point, exit_point = get_entry_exit_points(part, bool(flip), vertex_index)
 

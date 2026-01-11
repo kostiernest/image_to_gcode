@@ -15,10 +15,11 @@ logger: Logger = getLogger(__name__)
 
 #Paths
 BASE_DIR: Path = Path(__file__).resolve().parent.parent
-CONF_DIR: Path = BASE_DIR / "config" / "binarization_configs"
-CONF_PATHS: dict[ImageTypes, Path] = {ImageTypes.PHOTO    : [CONF_DIR  / "photo_lineart_binarization_conf_last_hope.yaml",
-                                                             CONF_DIR  / "photo_lineart_binarization_conf_medium.yaml",
-                                                             CONF_DIR  / "photo_lineart_binarization_conf_high.yaml"]}
+CONF_DIR: Path = BASE_DIR / "config" / "photo_binarization_configs"
+CONF_PATHS: dict[ImageTypes, Path] = {ImageTypes.PHOTO    : [CONF_DIR  / "photo_binarization_conf_ultra.yaml",
+                                                             CONF_DIR  / "photo_binarization_conf_high.yaml",
+                                                             CONF_DIR  / "photo_binarization_conf_medium.yaml",
+                                                             CONF_DIR  / "photo_binarization_conf_last_hope.yaml"]}
 
 
 def get_binarization_config(image_type: ImageTypes, bin_level: int) -> BinarizationConfig:
@@ -41,15 +42,17 @@ def get_binarization_config(image_type: ImageTypes, bin_level: int) -> Binarizat
 
     possible_path_levels: list[Path] = CONF_PATHS.get(image_type, None)
 
+
+
     if possible_path_levels is None:
         raise ValueError("Unsupported image type while reading binarization configs.")
 
-    if len(list) < bin_level:
+    if bin_level < 0 or bin_level >= len(possible_path_levels):
         raise ValueError(f"No such level of binarization: {bin_level} for image type {image_type}.")
 
     try:
         # Reading configuration
-        with open(file=possible_path_levels, mode="r", encoding="utf-8") as file:
+        with open(file=possible_path_levels[bin_level], mode="r", encoding="utf-8") as file:
             config = yload(file, Loader=SafeLoader)
 
         b_configuration: BinarizationConfig = BinarizationConfig(**config)

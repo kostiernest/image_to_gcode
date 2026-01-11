@@ -1,16 +1,15 @@
 """
 Module for everything will be used to vectorize image.
 """
+import cv2
 from logging import Logger, getLogger
 from pathlib import Path
-
-import cv2
 from shapely.geometry import LineString, Polygon
 from yaml import load as yload, YAMLError, SafeLoader
 from numpy import uint32, asarray, float64, diff, hypot, vstack, allclose
 from numpy.typing import NDArray
 from potrace import Bitmap
-from app.core.geometry import get_bounding_box_from_bounds, get_ratio_mm_px, is_vector_part_closed, get_stroke_area, \
+from app.core.geometry import get_ratio_mm_px, is_vector_part_closed, get_stroke_area, \
     get_vector_part_center_point, get_bb_from_points
 from app.dt_classes import VectorPart, VectorizationConfig, PrinterConfiguration, AnalyzedVectorPart
 from app.enums import ImageTypes, ImageFittingModes
@@ -80,13 +79,10 @@ def make_part_from_curve(parent_id: int | None, curve, is_hole: bool) -> VectorP
     length_px: float = float(seg_lengths.sum())
 
     # Bounding box
-    min_x: float = float(points[:, 0].min())
-    max_x: float = float(points[:, 0].max())
-    min_y: float = float(points[:, 1].min())
-    max_y: float = float(points[:, 1].max())
-    bounding_box: dict[str, tuple[float, float]] =\
-         get_bounding_box_from_bounds(min_x,min_y,
-                                      max_x,max_y)
+    bounding_box: tuple[float, float, float, float] = (float(points[:, 0].min()),
+                                                       float(points[:, 1].min()),
+                                                       float(points[:, 0].max()),
+                                                       float(points[:, 1].max()))
 
     part = VectorPart(points          = points,
                       length_px       = length_px,
@@ -234,10 +230,7 @@ def simplify_vector_part_shapely(part: VectorPart,epsilon: float) -> VectorPart 
     # Creating new simplified VectorPart
     length_px: float = float(simplified.length)
     min_x, min_y, max_x, max_y = simplified.bounds
-    bounding_box: dict[str, tuple[float, float]] = get_bounding_box_from_bounds(float(min_x),
-                                                                                float(min_y),
-                                                                                float(max_x),
-                                                                                float(max_y))
+    bounding_box: dict[str, tuple[float, float]] = (float(min_x), float(min_y), float(max_x), float(max_y) )
 
     part: VectorPart = VectorPart(points        = coords,
                                   length_px     = length_px,
@@ -401,9 +394,10 @@ def analyze_vector_parts(vector_parts: list[VectorPart],
         length_mm = part.length_px * ratio
 
         # Getting bounding box in mm
-        bounding_box_mm: dict[str, tuple[float,float]] = {
-            key: (float(coord[0] * ratio), float(coord[1] * ratio))
-            for key, coord in part.bounding_box.items()}
+        bounding_box_mm: tuple[float,float, float, float] = (part.bounding_box[0] * ratio,
+                                                             part.bounding_box[1] * ratio,
+                                                             part.bounding_box[2] * ratio,
+                                                             part.bounding_box[3] * ratio)
 
         # Getting ink area in mm^2
         area_mm: float = get_stroke_area(points_mm, printer_config.pen_width_mm)
