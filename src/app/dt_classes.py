@@ -2,6 +2,8 @@
 Module for dataclasses of the project.
 """
 from dataclasses import dataclass
+from numpy import ndarray
+from numpy.typing import NDArray
 
 
 @dataclass(slots=True, init=False, frozen=True)
@@ -108,6 +110,60 @@ class PrinterConfiguration:
         object.__setattr__(self,"a_travel_mm_s",            a_travel_mm_s)
         object.__setattr__(self,"lift_up_s",                lift_up_s)
         object.__setattr__(self,"lift_down_s",              lift_down_s)
+
+@dataclass(slots=True, init=False, frozen=True)
+class FittedImage:
+    """
+    Class for results of fitting image to the printer's working plane.
+    """
+    resized_image: NDArray         # Already resized image
+    canvas_size: tuple[int, int]   # Size of the working plane in mm
+    offset: tuple[int, int]        # Offset for the lower left corenet of the working plane
+
+
+    def __init__(self,
+                 resized_image: NDArray,
+                 canvas_size: tuple[int, int],
+                 offset: tuple[int, int]) -> None:
+        """
+        Constructor for instances of class FittedImage.
+        Args:
+            resized_image(NDArray): Numpy array of image.
+            canvas_size(tuple[int, int]): Size of the working plane in mm.
+            offset(tuple[int, int]): Offset for the lower left corenet of the working plane.
+        Raises:
+            TypeError: If any parameters have wrong types.
+            ValueError: If any parameters have unacceptable values.
+        Returns:
+              Returns nothing.
+        """
+
+        # resized_image
+        if not isinstance(resized_image, ndarray):
+            raise TypeError("Parameter 'resized_image' has to be numpy array.")
+
+        if len(resized_image) == 0:
+            raise ValueError("Empty image.")
+
+        # canvas_size
+        if not isinstance(canvas_size, tuple):
+            raise TypeError("Parameter 'canvas_size' has to be tuple.")
+
+        if not isinstance(canvas_size[0], int) or not isinstance(canvas_size[1], int):
+            raise TypeError("Values inside of the 'canvas_size' has to be int.")
+
+        # offset
+        if not isinstance(offset, tuple):
+            raise TypeError("Parameter 'offset' has to be tuple.")
+
+        if not isinstance(offset[0], int) or not isinstance(offset[1], int):
+            raise TypeError("Values inside of the 'offset' has to be int.")
+
+        object.__setattr__(self,"resized_image",      resized_image)
+        object.__setattr__(self,"canvas_size",        canvas_size)
+        object.__setattr__(self,"offset",             offset)
+
+
 
 
 

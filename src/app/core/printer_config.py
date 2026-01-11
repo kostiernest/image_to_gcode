@@ -1,5 +1,5 @@
 """
-Module for function that helps to resolve which printer configuration to use by Printers enum.
+Module for functions that work directly with printer confiugation.
 """
 from logging import getLogger, Logger
 from pathlib import Path
@@ -46,6 +46,22 @@ def get_configuration(printer: Printers) -> PrinterConfiguration:
         logger.critical(f"Error acquired while trying to read printer's configuration data: {type(e).__name__} - {e}")
         raise e
     return p_configuration
+
+
+def get_work_area_without_margins(printer_conf: PrinterConfiguration) -> list[int]:
+    """
+    Calculates printer working area without margins.
+    Args:
+        printer_conf(PrinterConfiguration): Configuration of printer.
+
+    Returns:
+        list[int]: Work area without margins.
+    """
+
+    return [printer_conf.work_area_mm[0]
+            - (printer_conf.working_area_margins_mm['left'] + printer_conf.working_area_margins_mm['right']),
+            printer_conf.work_area_mm[1]
+            - (printer_conf.working_area_margins_mm['front'] + printer_conf.working_area_margins_mm['back'])]
 
 
 if __name__ == "__main__":

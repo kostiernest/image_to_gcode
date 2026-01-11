@@ -18,11 +18,19 @@ class Printers(Enum):
     """
     Enum class for printers.
     """
-
     ENDER_3 = "ENDER_3"
     PRUSA_I3_MK3S = "PRUSA_I3_MK3S"
     ANYCUBIC_I3_MEGA = "ANYCUBIC_I3_MEGA"
     CUSTOM = "CUSTOM"
+
+@unique
+class ImageFittingModes(Enum):
+    """
+    Enum class for image fitting modes during preprocessing.
+    """
+    INSIDE = "INSIDE"
+    BY_WIDTH = "BY_WIDTH"
+    BY_HEIGHT = "BY_HEIGHT"
 
 
 

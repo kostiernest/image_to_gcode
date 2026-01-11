@@ -2,9 +2,8 @@
 CLI Module to use application from console.
 """
 from pathlib import Path
-
 from app.api import image_to_gcode
-from app.enums import Printers
+from app.enums import Printers, ImageFittingModes
 from app.utils.logging_setup import setup_logging
 
 
@@ -26,7 +25,8 @@ def main() -> None:
     image_to_gcode(image_path       = image_path,
                    output_path      = dst_path,
                    target_duration  = 60,
-                   printer          = printer)
+                   printer          = printer,
+                   fitting_mode     = ImageFittingModes.INSIDE)
 
 
 
