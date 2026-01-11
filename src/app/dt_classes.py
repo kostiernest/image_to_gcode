@@ -269,6 +269,73 @@ class VectorPart:
         object.__setattr__(self,"bounding_box", bounding_box)
         object.__setattr__(self,"is_hole",      is_hole)
 
+@dataclass(slots=True, init=False, frozen=True)
+class BinarizationConfig:
+    """
+    Data class to store binarization settings.
+    """
+    downscale: float                    # Downscale factor for image
+    blur_degree: float                  # Blur degree for the first Gaussian blur
+    blur_mult: float                    # Blur multiplier for the second Gaussian blur
+    dog_mult: float                     # Dog multiplier for the second Gaussian blur
+    shift_threshold: float              # Shift threshold withing nonlinearity
+    contrast_v: float                   # Contrast of nonlinearity
+    threshold: float                    # Final factor ( The lower the threshold the more lines in the image )
+
+    def __init__(self,
+                 downscale: float,
+                 blur_degree: float,
+                 blur_mult: float,
+                 dog_mult: float,
+                 shift_threshold: float,
+                 contrast_v: float,
+                 threshold: float) -> None:
+        """
+        Construct for instance of class BinarizationConfig.
+        Args:
+            downscale: Downscale factor for image
+            blur_degree: Blur degree for the first Gaussian blur
+            blur_mult: Blur multiplier for the second Gaussian blur
+            dog_mult: Dog multiplier for the second Gaussian blur
+            shift_threshold: Shift threshold withing nonlinearity
+            contrast_v: Contrast of nonlinearity
+            threshold: Final factor ( The lower the threshold the more lines in the image )
+        Raises:
+            TypeError: If any parameters have wrong types.
+            ValueError: If any parameters have unacceptable values.
+        Returns:
+            Returns nothing.
+        """
+
+        # downscale
+        _is_valid_param("downscale", downscale, float, 0.0, 1.0)
+
+        # blur_degree
+        _is_valid_param("blur_degree", blur_degree, float, 0.0, None)
+
+        # blur_mult
+        _is_valid_param("blur_mult", blur_mult, float, 0.0, None)
+
+        # dog_mult
+        _is_valid_param("dog_mult", dog_mult, float, 0.0, None)
+
+        # shift_threshold
+        _is_valid_param("shift_threshold", shift_threshold, float, -10.0, None)
+
+        # contrast_v
+        _is_valid_param("contrast_v", contrast_v, float, 0.0, None)
+
+        # threshold
+        _is_valid_param("threshold", threshold, float, 0.0, None)
+
+        object.__setattr__(self,"downscale",               downscale)
+        object.__setattr__(self,"blur_degree",             blur_degree)
+        object.__setattr__(self,"blur_mult",               blur_mult)
+        object.__setattr__(self,"dog_mult",                dog_mult)
+        object.__setattr__(self,"shift_threshold",         shift_threshold)
+        object.__setattr__(self,"contrast_v",              contrast_v)
+        object.__setattr__(self,"threshold",               threshold)
+
 
 @dataclass(slots=True, init=False, frozen=True)
 class VectorizationConfig:

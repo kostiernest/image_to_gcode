@@ -1,15 +1,64 @@
 """
 Module for image preprocessing functions.
 """
-
+from pathlib import Path
 import cv2
 from logging import Logger, getLogger
 from numpy import zeros, uint16, max as nmax, clip, tanh, unique, concatenate, flatnonzero, uint8, float32
 from numpy.typing import NDArray
+from yaml import load as yload, SafeLoader, YAMLError
+from app.dt_classes import BinarizationConfig
 from app.enums import ImageTypes
 
 # Logger of module
 logger: Logger = getLogger(__name__)
+
+#Paths
+BASE_DIR: Path = Path(__file__).resolve().parent.parent
+CONF_DIR: Path = BASE_DIR / "config" / "binarization_configs"
+CONF_PATHS: dict[ImageTypes, Path] = {ImageTypes.PHOTO    : [CONF_DIR  / "photo_lineart_binarization_conf_last_hope.yaml",
+                                                             CONF_DIR  / "photo_lineart_binarization_conf_medium.yaml",
+                                                             CONF_DIR  / "photo_lineart_binarization_conf_high.yaml"]}
+
+
+def get_binarization_config(image_type: ImageTypes, bin_level: int) -> BinarizationConfig:
+    """
+    Gets configuration preset to the binarization.
+    Args:
+        image_type(ImageTypes): Enum of image type.
+        bin_level(int): Level of binarization.
+    Raises:
+        Exception: If image type with the enum from the parameter does not have configuration preset.
+        Or if error acquired while trying to read configuration data.
+        Or if values from file somehow do not pass validation of VectorizationConfig.
+        TypeError: If values of configuration have wrong types.
+        ValueError: If values of configuration have wrong values.
+        Or if for image type for the parameter there is no such binarization level.
+
+    Returns:
+        BinarizationConfig: Configuration of binarization.
+    """
+
+    possible_path_levels: list[Path] = CONF_PATHS.get(image_type, None)
+
+    if possible_path_levels is None:
+        raise ValueError("Unsupported image type while reading binarization configs.")
+
+    if len(list) < bin_level:
+        raise ValueError(f"No such level of binarization: {bin_level} for image type {image_type}.")
+
+    try:
+        # Reading configuration
+        with open(file=possible_path_levels, mode="r", encoding="utf-8") as file:
+            config = yload(file, Loader=SafeLoader)
+
+        b_configuration: BinarizationConfig = BinarizationConfig(**config)
+
+    except (YAMLError, TypeError, ValueError) as e:
+        logger.critical(f"Error acquired while trying to read binarization configuration data: {type(e).__name__} - {e}")
+        raise e
+
+    return b_configuration
 
 
 def image_to_grayscale_u8(image: NDArray) -> NDArray:
@@ -235,26 +284,13 @@ def remove_noise(bin_image: NDArray, min_size: int = 60, remove_black: bool = Tr
     return bin_image
 
 
-def binarize_photo(image: NDArray,
-                   downscale: float | None = 0.70,
-                   blur_degree: float = 1.15,
-                   blur_mult: float = 1.6,
-                   dog_mult: float = 0.98,
-                   shift_threshold: float = -0.0275,
-                   contrast_v: float = 20,
-                   threshold: int = 190) -> NDArray:
+def binarize_photo(image: NDArray, bin_config: BinarizationConfig) -> NDArray:
     """
     Binarizing image with photo type.
     Uses XDog outline.
     Args:
         image(NDArray): Image.
-        downscale(float | None): Downscale factor for image.
-        blur_degree(float): Blur degree for the first Gaussian blur.
-        blur_mult(float): Blur multiplier for the second Gaussian blur.
-        dog_mult(float): Dog multiplier for the second Gaussian blur.
-        shift_threshold(float): Shift threshold withing nonlinearity.
-        contrast_v(float): Contrast of nonlinearity.
-        threshold(int): Final factor. ( The lower the threshold the more lines in the image )
+        bin_config(BinarizationConfig): Binarization config.
     Returns:
         NDArray: Binarized image.
     """
@@ -262,7 +298,8 @@ def binarize_photo(image: NDArray,
     image = image_to_grayscale_u8(image)
 
     # Downscaling
-    if downscale is not None and downscale < 1.0:
+    downscale: float = bin_config.downscale
+    if 0.0 < downscale < 1.0:
         photo: NDArray = cv2.resize(image, None, fx=downscale, fy=downscale, interpolation=cv2.INTER_AREA)
     else:
         photo: NDArray = image
@@ -273,6 +310,8 @@ def binarize_photo(image: NDArray,
     photo: NDArray = clahe.apply(photo)
 
     # Blurring
+    blur_degree: float = bin_config.blur_degree
+    blur_mult: float = bin_config.blur_mult
     photo_float: NDArray = photo.astype(float32) / 255.0
 
     blur_1: NDArray = cv2.GaussianBlur(photo_float,
@@ -285,30 +324,33 @@ def binarize_photo(image: NDArray,
                                        sigmaY=blur_degree * blur_mult)
 
     # DoG
-    dog: NDArray = blur_1 - dog_mult * blur_2
-    e_dog: NDArray = 1.0 + tanh(contrast_v * (dog - shift_threshold))
+    dog: NDArray = blur_1 - bin_config.dog_mult * blur_2
+    e_dog: NDArray = 1.0 + tanh(bin_config.contrast_v * (dog - bin_config.shift_threshold))
     normalized: NDArray = clip(e_dog * 127.5, 0, 255).astype(uint8)
 
     # Binarizing
-    _, bin_image = cv2.threshold(normalized, threshold, 255, cv2.THRESH_BINARY)
+    _, bin_image = cv2.threshold(normalized, bin_config.threshold, 255, cv2.THRESH_BINARY)
 
     # This time we're upscaling
     if downscale is not None and downscale < 1.0:
         bin_image = cv2.resize(bin_image, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_NEAREST)
 
     # Removing noise
-    bin_image = remove_noise(bin_image, min_size=45, remove_black=True)
-    bin_image = remove_noise(bin_image, min_size=45, remove_black=False)
+    bin_image = remove_noise(bin_image, min_size=25, remove_black=True)
+    bin_image = remove_noise(bin_image, min_size=25, remove_black=False)
 
     return bin_image
 
 
-def binarize_image(image: NDArray, image_type: ImageTypes)  -> NDArray:
+def binarize_image(image: NDArray,
+                   image_type: ImageTypes,
+                   bin_level: int = 1)  -> NDArray:
     """
     Binarizes image according to image type.
     Args:
         image(NDArray): Image.
         image_type(ImageTypes): Type of image.
+        bin_level(int): Level of binarization. Needed to binarize images this PHOTO type.
     Raises:
         ValueError: If image is empty or if value of parameter 'type' doesn't belong to ImageTypes.
     Returns:
@@ -329,4 +371,7 @@ def binarize_image(image: NDArray, image_type: ImageTypes)  -> NDArray:
     if image_type == ImageTypes.LINEART:
         return binarize_lineart(prepared_image)
 
-    return binarize_photo(prepared_image)
+    # If we do work with photos
+    b_conf: BinarizationConfig = get_binarization_config(image_type, bin_level)
+
+    return binarize_photo(prepared_image, b_conf)

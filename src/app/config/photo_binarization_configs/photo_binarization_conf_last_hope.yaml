@@ -1,0 +1,10 @@
+%YAML 1.2
+---
+downscale: !!float 0.5                     # Downscale factor for image
+blur_degree: !!float 1.2                   # Blur degree for the first Gaussian blur
+blur_mult: !!float 2.0                     # Blur multiplier for the second Gaussian blur
+dog_mult: !!float 1.0                      # Dog multiplier for the second Gaussian blur
+shift_threshold: !!float -0.1              # Shift threshold withing nonlinearity
+contrast_v: !!float 5.0                    # Contrast of nonlinearity
+threshold: !!float 50                      # Final factor ( The lower the threshold the more lines in the image )
+...

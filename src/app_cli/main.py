@@ -23,7 +23,7 @@ def main() -> None:
     setup_logging(BASE_DIR / CONF_DIR /  "logger_config.yaml")
 
     printer: Printers = Printers.PRUSA_I3_MK3S
-    image_path: Path = PHOTOS_DIR / "photo_1.jpg"
+    image_path: Path = PHOTOS_DIR / "text.png"
     dst_path: Path = BASE_DIR.parent / "gcode"
 
     image_to_gcode(image_path       = image_path,

@@ -115,6 +115,7 @@ def get_lift_pen_up_command(pen_up_height: float) -> str:
 
     return f"G0 Z{pen_up_height:.3f}"
 
+
 def get_lower_pen_down_command(pen_down_height: float) -> str:
     """
     Gets command to lower pen down.
@@ -130,6 +131,7 @@ def get_lower_pen_down_command(pen_down_height: float) -> str:
         raise ValueError("Pen down height must be greater than zero.")
 
     return f"G0 Z{pen_down_height:.3f}"
+
 
 def get_pause_command(pause_duration: float) -> str:
     """
@@ -211,7 +213,6 @@ def get_draw_vector_part_command_sequence(part: AnalyzedVectorPart,
     sequence.append(get_pause_command(printer_config.lift_up_s))
 
     return sequence
-
 
 
 def convert_path_to_gcode(image: ProcessedImage,

@@ -335,7 +335,7 @@ def vectorize_image(bin_image: NDArray, image_type: ImageTypes) -> list[VectorPa
 
 
     bitmap_arr = (img == 0).astype(uint32, copy=False)
-    bitmap = Bitmap(bitmap_arr)
+    bitmap: Bitmap = Bitmap(bitmap_arr)
 
     curves = bitmap.trace(turdsize        = v_config.min_size,
                           alphamax        = v_config.max_alpha,
