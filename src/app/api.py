@@ -75,9 +75,9 @@ def _document_path(processed_image: ProcessedImage,
     logger.debug("Next step is to find the best path possible.")
     path: list[tuple[int, int, int]] = get_path_tsp(processed_image.analyzed_vector_parts, (0.0, 0.0))
 
-    total_path_duration: float = get_path_duration_s(processed_image, printer_configuration, path, (0.0,0.0))
+    total_path_duration: float = get_path_duration_s(processed_image.analyzed_vector_parts, printer_configuration, path, (0.0,0.0))
 
-    logger.debug(f"Printing following the best part using \"{printer.value}\" will take {total_path_duration:.2f}.")
+    logger.debug(f"Printing following the best part using \"{printer.value}\" will take {total_path_duration:.2f} seconds.")
 
     if total_path_duration > target_duration:
         raise RuntimeError(f"It is impossible to print document in target time."
@@ -149,11 +149,13 @@ def _lineart_path(processed_image: ProcessedImage,
 
     total_path_duration: float = get_path_duration_s(processed_image.analyzed_vector_parts, printer_configuration, path, (0.0,0.0))
 
-    logger.debug(f"Printing following the best part using \"{printer.value}\" will take {total_path_duration:.2f}.")
+    logger.debug(f"Printing following the best part using \"{printer.value}\" will take {total_path_duration:.2f} seconds.")
 
-    is_found: bool = False
+    is_found: bool = True
     if total_path_duration > target_duration:
+
         logger.debug("It seems like we still need to get rid of some elements of image to get everything in time.")
+        is_found = False
 
         # Looking for possibility to get rid of some parts
         for percent in arange(1, 15, 2.5):
@@ -166,7 +168,6 @@ def _lineart_path(processed_image: ProcessedImage,
 
             if total_path_duration < target_duration:
                 is_found = True
-
                 # Reassigning
                 processed_image.analyzed_vector_parts = parts
                 total_ink_area: float = processed_image.get_ink_total_area()
@@ -263,10 +264,11 @@ def _photo_path(processed_image: ProcessedImage,
 
         total_path_duration: float = get_path_duration_s(processed_image.analyzed_vector_parts, printer_configuration, path, (0.0,0.0))
 
-        logger.debug(f"Printing following the best part using \"{printer.value}\" will take {total_path_duration:.2f}.")
+        logger.debug(f"Printing following the best part using \"{printer.value}\" will take {total_path_duration:.2f} seconds.")
 
         if total_path_duration < target_duration:
             is_found = True
+            break
 
         logger.debug("It seems like we still need to get rid of some elements of image to get everything in time.")
 

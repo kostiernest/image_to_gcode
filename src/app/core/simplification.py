@@ -57,7 +57,10 @@ def get_rid_vector_parts_p(parts: list[AnalyzedVectorPart], percent: float | int
     length_median: float = median(lengths)
     area_median: float = median(areas)
 
-    f: float = length_median / area_median
+    try:
+        f: float = length_median / area_median
+    except ZeroDivisionError:
+        f: float = 0.0
 
     # Weighting parts
     weighted_pats: list[tuple[int, float]] = []

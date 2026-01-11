@@ -6,5 +6,5 @@ blur_mult: !!float 2.20                    # Blur multiplier for the second Gaus
 dog_mult: !!float 1.0                      # Dog multiplier for the second Gaussian blur
 shift_threshold: !!float -0.090            # Shift threshold withing nonlinearity
 contrast_v: !!float 5.50                   # Contrast of nonlinearity
-threshold: !!float 125.0                   # Final factor ( The lower the threshold the more lines in the image )
+threshold: !!float 235.0                   # Final factor ( The lower the threshold the more lines in the image )
 ...

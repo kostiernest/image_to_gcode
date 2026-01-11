@@ -339,8 +339,8 @@ def binarize_photo(image: NDArray, bin_config: BinarizationConfig) -> NDArray:
         bin_image = cv2.resize(bin_image, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_NEAREST)
 
     # Removing noise
-    bin_image = remove_noise(bin_image, min_size=25, remove_black=True)
-    bin_image = remove_noise(bin_image, min_size=25, remove_black=False)
+    bin_image = remove_noise(bin_image, min_size=15, remove_black=True)
+    bin_image = remove_noise(bin_image, min_size=15, remove_black=False)
 
     return bin_image
 

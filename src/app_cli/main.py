@@ -23,12 +23,12 @@ def main() -> None:
     setup_logging(BASE_DIR / CONF_DIR /  "logger_config.yaml")
 
     printer: Printers = Printers.VZBOT_330_AWD
-    image_path: Path = PHOTOS_DIR / "vagner_photo.jpg"
+    image_path: Path = PHOTOS_DIR / "Mandelbrot_set.png"
     dst_path: Path = BASE_DIR.parent / "gcode"
 
     image_to_gcode(image_path       = image_path,
                    output_path      = dst_path,
-                   target_duration  = 720,
+                   target_duration  = 900,
                    printer          = printer,
                    fitting_mode     = ImageFittingModes.INSIDE)
 

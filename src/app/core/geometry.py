@@ -51,12 +51,12 @@ def get_ratio_mm_px(image: NDArray, printer_config: PrinterConfiguration, fittin
     return ratio
 
 
-def get_polygon_center(points_mm: NDArray, bounding_box_mm: dict[str, tuple[float, float]] ) -> tuple[float, float]:
+def get_polygon_center(points_mm: NDArray, bounding_box_mm: tuple[float, float, float, float] ) -> tuple[float, float]:
     """
     Gets center of the polygon that we acquire by using points of vector part and its bounding box in mm.
     Args:
         points_mm(NDArray): Points of vector part in mm.
-        bounding_box_mm(dict[str, tuple[float, float]]): Bounding box of vector part in mm.
+        bounding_box_mm(tuple[float, float, float, float]): Bounding box of vector part in mm.
 
     Returns:
         tuple[float, float]: Center point. (x, y)
@@ -244,20 +244,18 @@ def get_bounds_from_bounding_box(bb: dict[str, tuple[float, float]]) -> tuple[fl
     return bb["Left_Upper"][0], bb["Right_Upper"][0], bb["Left_Upper"][1], bb["Right_Lower"][1]
 
 
-def get_bounding_box_center(bb: dict[str, tuple[float, float]]) -> tuple[float, float]:
+def get_bounding_box_center(bb: tuple[float, float, float, float]) -> tuple[float, float]:
     """
     Gets center of bounding box.
     Args:
-        bb(dict[str, tuple[float, float]]): Bounding box.
+        bb(tuple[float, float, float, float]): Bounding box.
     Raises:
-        KeyError: If bounding box does not contain keys: "Right_Upper", "Left_Upper", "Right_Lower", "Left_Lower".
+        KeyError: If bounding box does not have enough values in it.
     Returns:
         tuple[float, float]: Center of bounding box.
     """
 
-    min_x, max_x, min_y, max_y = get_bounds_from_bounding_box(bb)
-
-    return 0.5 * (min_x + max_x), 0.5 * (min_y + max_y)
+    return 0.5 * (bb[0] + bb[2]), 0.5 * (bb[1] + bb[3])
 
 
 def get_bb_from_points(points: NDArray[float64]) -> tuple[float, float, float, float]:
