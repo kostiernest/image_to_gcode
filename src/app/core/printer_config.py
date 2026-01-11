@@ -4,7 +4,7 @@ Module for functions that work directly with printer configuration.
 from logging import getLogger, Logger
 from pathlib import Path
 from yaml import SafeLoader, load as yload, YAMLError
-from app.enums import Printers
+from app.enums import Printer
 from app.dt_classes import PrinterConfiguration
 
 # Logger of module
@@ -13,18 +13,18 @@ logger: Logger = getLogger(__name__)
 #Paths
 BASE_DIR: Path = Path(__file__).resolve().parent.parent
 CONF_DIR: Path = BASE_DIR / "config" / "printers"
-CONF_PATHS: dict[Printers, Path] = {Printers.VZBOT_330_AWD      :  CONF_DIR / "vzbot_330_awd.yaml",
-                                    Printers.VORON_2_4          :  CONF_DIR / "voron_2_4.yaml",
-                                    Printers.ENDER_3            :  CONF_DIR / "ender_3_preset.yaml",
-                                    Printers.PRUSA_I3_MK3S      :  CONF_DIR / "prusa_i3_mk3s.yaml",
-                                    Printers.ANYCUBIC_I3_MEGA   :  CONF_DIR / "anycubic_i3_mega.yaml",
-                                    Printers.CUSTOM             :  CONF_DIR / "custom_preset.yaml"}
+CONF_PATHS: dict[Printer, Path] = {Printer.VZBOT_330_AWD      : CONF_DIR / "vzbot_330_awd.yaml",
+                                   Printer.VORON_2_4          : CONF_DIR / "voron_2_4.yaml",
+                                   Printer.ENDER_3            : CONF_DIR / "ender_3_preset.yaml",
+                                   Printer.PRUSA_I3_MK3S      : CONF_DIR / "prusa_i3_mk3s.yaml",
+                                   Printer.ANYCUBIC_I3_MEGA   : CONF_DIR / "anycubic_i3_mega.yaml",
+                                   Printer.CUSTOM             : CONF_DIR / "custom_preset.yaml"}
 
-def get_configuration(printer: Printers) -> PrinterConfiguration:
+def get_configuration(printer: Printer) -> PrinterConfiguration:
     """
     Gets configuration preset to the printer depending on its name.
     Args:
-        printer(Printers): Enum of printer name.
+        printer(Printer): Enum of printer name.
     Raises:
         Exception: If printer with the enum from the parameter does not have configuration preset.
         Or if error acquired while trying to read configuration data.

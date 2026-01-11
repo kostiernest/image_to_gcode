@@ -14,7 +14,7 @@ def get_all_enums(enum_class) -> list[tuple[str, str]]:
     return [(e.name, e.value) for e in enum_class]
 
 @unique
-class Printers(Enum):
+class Printer(Enum):
     """
     Enum class for printers.
     """
@@ -26,7 +26,7 @@ class Printers(Enum):
     CUSTOM              = "CUSTOM"
 
 @unique
-class ImageFittingModes(Enum):
+class ImageFittingMode(Enum):
     """
     Enum class for image fitting modes during preprocessing.
     """

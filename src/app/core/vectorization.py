@@ -12,7 +12,7 @@ from potrace import Bitmap
 from app.core.geometry import get_ratio_mm_px, is_vector_part_closed, get_stroke_area, \
     get_vector_part_center_point, get_bb_from_points
 from app.dt_classes import VectorPart, VectorizationConfig, PrinterConfiguration, AnalyzedVectorPart
-from app.enums import ImageTypes, ImageFittingModes
+from app.enums import ImageTypes, ImageFittingMode
 
 # Logger of module
 logger: Logger = getLogger(__name__)
@@ -355,7 +355,7 @@ def vectorize_image(bin_image: NDArray, image_type: ImageTypes) -> list[VectorPa
 def analyze_vector_parts(vector_parts: list[VectorPart],
                          image: NDArray,
                          printer_config: PrinterConfiguration,
-                         fitting_mode: ImageFittingModes) -> list[AnalyzedVectorPart]:
+                         fitting_mode: ImageFittingMode) -> list[AnalyzedVectorPart]:
     """
     Analyzes all vector parts and gets info about their length, area, drawing_time and all point in mm.
     Stores it in the list and then returns it.
@@ -363,7 +363,7 @@ def analyze_vector_parts(vector_parts: list[VectorPart],
         vector_parts(list[VectorPart]): List of simple vector parts.
         image(NDArray): Image array.
         printer_config(PrinterConfiguration): Printer configuration.
-        fitting_mode(ImageFittingModes): Image fitting mode.
+        fitting_mode(ImageFittingMode): Image fitting mode.
     Raises:
         ValueError: If image is empty or fitting mode is unsupported.
         RuntimeError: If for some reason it failed to calculate area of vector part.

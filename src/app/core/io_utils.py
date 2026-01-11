@@ -10,11 +10,11 @@ import cv2
 # Logger of module
 logger: Logger = getLogger(__name__)
 
-def validate_image_path(input_path: PathLike) -> None:
+def validate_image_path(input_path: PathLike[str]) -> None:
     """
     Validates that the input path is valid.
     Args:
-        input_path(PathLike): Path to input image.
+        input_path(PathLike[str]): Path to input image.
     Raises:
         FileNotFoundError: If input path does not exist, or it is not file.
         ValueError: If path has wrong format.
@@ -32,23 +32,30 @@ def validate_image_path(input_path: PathLike) -> None:
         raise FileNotFoundError(f"{input_path} is not a file.")
 
     if not path.suffix.lower() in [".png", ".jpg", ".jpeg", ".tiff", ".jfif"]:
-        raise RuntimeError(f"Invalid image path: {path}. Path should belong to the image in format ['.png', '.jpg', '.jpeg', '.tiff', '.jfif'].")
+        raise RuntimeError(f"Invalid image path: {path}\n Path should belong to the image in format ['.png', '.jpg', '.jpeg', '.tiff', '.jfif'].")
 
 
-def validate_gcode_path(output_path: PathLike) -> None:
+def validate_gcode_path(output_path: PathLike[str]) -> PathLike[str]:
     """
     Validates that the output path is valid.
     Args:
-        output_path(PathLike): Path to output.
+        output_path(PathLike[str]): Path to output.
     Raises:
          RuntimeError: If output path is not valid.
     Returns:
-        Returns nothing.
+        PathLike[str]: Updated output path.
     """
-    path: Path = Path(output_path)
+    output_path: Path = Path(output_path)
 
-    if not path.parent.exists() or (path.parent.exists() and not path.parent.is_dir()) or path.is_dir():
-        raise RuntimeError(f"Path does not exist: {output_path}.")
+    if not output_path.parent.exists() or (output_path.parent.exists() and not output_path.parent.is_dir()) or output_path.is_dir():
+        raise RuntimeError(f"Invalid gcode path: {output_path}")
+
+    if output_path.suffix != ".gcode":
+        last: str = output_path.stem
+        last += ".gcode"
+        output_path.with_stem(last)
+
+    return output_path
 
 
 def load_image(image_path: str | PathLike[str]) -> NDArray:

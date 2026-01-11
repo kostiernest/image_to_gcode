@@ -8,19 +8,19 @@ from numpy.linalg import norm
 from shapely.geometry import Polygon, LineString, CAP_STYLE, JOIN_STYLE
 from app.core.printer_config import get_work_area_without_margins
 from app.dt_classes import PrinterConfiguration, VectorPart, AnalyzedVectorPart
-from app.enums import ImageFittingModes
+from app.enums import ImageFittingMode
 
 # Logger of module
 logger: Logger = getLogger(__name__)
 
 
-def get_ratio_mm_px(image: NDArray, printer_config: PrinterConfiguration, fitting_mode: ImageFittingModes) -> float:
+def get_ratio_mm_px(image: NDArray, printer_config: PrinterConfiguration, fitting_mode: ImageFittingMode) -> float:
     """
     Get mm per px ratio according to printer configuration and image resolution.
     Args:
         image(NDArray): Image array.
         printer_config(PrinterConfiguration): Configuration of printer.
-        fitting_mode(ImageFittingModes): Fitting mode.
+        fitting_mode(ImageFittingMode): Fitting mode.
 
     Raises:
         ValueError: If image is empty. Or fitting mode is unsupported. Or if somehow ratio is negative or equals to 0.
@@ -37,9 +37,9 @@ def get_ratio_mm_px(image: NDArray, printer_config: PrinterConfiguration, fittin
 
     height_px, width_px = image.shape[:2]
 
-    modes: dict[ImageFittingModes, float] = {ImageFittingModes.INSIDE : min(width_mm / width_px, height_mm / height_px),
-                                             ImageFittingModes.BY_WIDTH : width_mm / width_px,
-                                             ImageFittingModes.BY_HEIGHT : height_mm / height_px}
+    modes: dict[ImageFittingMode, float] = {ImageFittingMode.INSIDE : min(width_mm / width_px, height_mm / height_px),
+                                            ImageFittingMode.BY_WIDTH : width_mm / width_px,
+                                            ImageFittingMode.BY_HEIGHT : height_mm / height_px}
 
     ratio: float = modes.get(fitting_mode, None)
     if ratio is None:

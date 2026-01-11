@@ -13,8 +13,8 @@ from app.core.preprocess import image_to_grayscale_u8, binarize_image
 from app.core.printer_config import get_configuration
 from app.core.simplification import get_rid_vector_parts_p
 from app.core.vectorization import vectorize_image, analyze_vector_parts
-from app.enums import ImageFittingModes, ImageTypes
-from app.enums import Printers
+from app.enums import ImageFittingMode, ImageTypes
+from app.enums import Printer
 from app.dt_classes import PrinterConfiguration, VectorPart, AnalyzedVectorPart, ProcessedImage
 
 # Logger of module
@@ -22,20 +22,20 @@ logger: Logger = getLogger(__name__)
 
 
 def _document_path(processed_image: ProcessedImage,
-                   printer: Printers,
+                   printer: Printer,
                    printer_configuration: PrinterConfiguration,
                    output_path: str | PathLike[str],
                    target_duration: float,
-                   fitting_mode: ImageFittingModes) -> None:
+                   fitting_mode: ImageFittingMode) -> None:
     """
     Path of proceeding gcode converting dedicated  especially for documents.
     Args:
         processed_image(ProcessedImage): Processed image.
-        printer(Printers): Printer.
+        printer(Printer): Printer.
         printer_configuration(PrinterConfiguration): Printer configuration.
         output_path(str | PathLike[str]): Output path.
         target_duration(float): Target duration in seconds.
-        fitting_mode(ImageFittingModes): Image fitting mode.
+        fitting_mode(ImageFittingMode): Image fitting mode.
     Raises:
         RuntimeError: If it is impossible to print document in target time.
 
@@ -94,20 +94,20 @@ def _document_path(processed_image: ProcessedImage,
 
 
 def _lineart_path(processed_image: ProcessedImage,
-                   printer: Printers,
-                   printer_configuration: PrinterConfiguration,
-                   output_path: str | PathLike[str],
-                   target_duration: float,
-                   fitting_mode: ImageFittingModes) -> None:
+                  printer: Printer,
+                  printer_configuration: PrinterConfiguration,
+                  output_path: str | PathLike[str],
+                  target_duration: float,
+                  fitting_mode: ImageFittingMode) -> None:
     """
     Path of proceeding gcode converting dedicated especially for lineart.
     Args:
         processed_image(ProcessedImage): Processed image.
-        printer(Printers): Printer.
+        printer(Printer): Printer.
         printer_configuration(PrinterConfiguration): Printer configuration.
         output_path(str | PathLike[str]): Output path.
         target_duration(float): Target duration in seconds.
-        fitting_mode(ImageFittingModes): Image fitting mode.
+        fitting_mode(ImageFittingMode): Image fitting mode.
     Raises:
         RuntimeError: If it is impossible to print lineart in target time.
 
@@ -159,7 +159,7 @@ def _lineart_path(processed_image: ProcessedImage,
 
         # Looking for possibility to get rid of some parts
         for percent in arange(1, 15, 2.5):
-            logger.debug(f"Getting rid of {percent:.2f} of the least important parts.")
+            logger.debug(f"Getting rid of {percent:.2f} percents of the least important parts.")
             parts: list[AnalyzedVectorPart] = get_rid_vector_parts_p(processed_image.analyzed_vector_parts, percent)
 
             path: list[tuple[int, int, int]] = get_path_tsp(parts, (0.0, 0.0))
@@ -193,20 +193,20 @@ def _lineart_path(processed_image: ProcessedImage,
 
 
 def _photo_path(processed_image: ProcessedImage,
-                   printer: Printers,
-                   printer_configuration: PrinterConfiguration,
-                   output_path: str | PathLike[str],
-                   target_duration: float,
-                   fitting_mode: ImageFittingModes) -> None:
+                printer: Printer,
+                printer_configuration: PrinterConfiguration,
+                output_path: str | PathLike[str],
+                target_duration: float,
+                fitting_mode: ImageFittingMode) -> None:
     """
     Path of proceeding gcode converting dedicated especially for photo.
     Args:
         processed_image(ProcessedImage): Processed image.
-        printer(Printers): Printer.
+        printer(Printer): Printer.
         printer_configuration(PrinterConfiguration): Printer configuration.
         output_path(str | PathLike[str]): Output path.
         target_duration(float): Target duration in seconds.
-        fitting_mode(ImageFittingModes): Image fitting mode.
+        fitting_mode(ImageFittingMode): Image fitting mode.
     Raises:
         RuntimeError: If it is impossible to print photo in target time.
 
@@ -274,7 +274,7 @@ def _photo_path(processed_image: ProcessedImage,
 
         # Looking for possibility to get rid of some parts
         for percent in arange(1, 15, 2.5):
-            logger.debug(f"Getting rid of {percent:.2f} of the least important parts.")
+            logger.debug(f"Getting rid of {percent:.2f} percents of the least important parts.")
 
             parts: list[AnalyzedVectorPart] = get_rid_vector_parts_p(processed_image.analyzed_vector_parts, percent)
 
@@ -315,13 +315,16 @@ def _photo_path(processed_image: ProcessedImage,
 
 def image_to_gcode(image_path: str | PathLike[str],
                    output_path: str | PathLike[str],
-                   target_duration: float,
-                   printer: Printers,
-                   fitting_mode: ImageFittingModes) -> None:
+                   printer: Printer,
+                   fitting_mode: ImageFittingMode = ImageFittingMode.INSIDE,
+                   target_duration: float = 900) -> None:
 
     # Validating paths at the very beginning
     validate_image_path(image_path)
-    validate_gcode_path(output_path)
+    output_path: PathLike[str] = validate_gcode_path(output_path)
+
+    if target_duration <= 0:
+        raise ValueError("Target duration cannot be less or equal to zero.")
 
     # Getting printer configuration according to printer from the parameter
     printer_configuration: PrinterConfiguration = get_configuration(printer)

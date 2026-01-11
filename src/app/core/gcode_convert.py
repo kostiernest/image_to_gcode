@@ -6,10 +6,10 @@ from numpy import float64, vstack, allclose
 from numpy.typing import NDArray
 from app.core.geometry import get_bb_by_vector_parts, get_bb_from_points, get_stroke_area, get_vector_part_center_point
 from app.dt_classes import ProcessedImage, PrinterConfiguration, AnalyzedVectorPart
-from app.enums import ImageFittingModes
+from app.enums import ImageFittingMode
 
 
-def fit_image_into_bed(image: ProcessedImage, printer_config: PrinterConfiguration, fitting_mode: ImageFittingModes) -> None:
+def fit_image_into_bed(image: ProcessedImage, printer_config: PrinterConfiguration, fitting_mode: ImageFittingMode) -> None:
     """
     Updates processed image so each analyzed vector part now fits into printer's bed with margins.
     Very important is the fact that with function does not rescale image.
@@ -17,7 +17,7 @@ def fit_image_into_bed(image: ProcessedImage, printer_config: PrinterConfigurati
     Args:
         image(ProcessedImage): Image.
         printer_config(PrinterConfiguration): Printer configuration.
-        fitting_mode(ImageFittingModes): Image fitting mode.
+        fitting_mode(ImageFittingMode): Image fitting mode.
     Raises:
         KeyError: Problem with keys in margins.
 
@@ -27,7 +27,7 @@ def fit_image_into_bed(image: ProcessedImage, printer_config: PrinterConfigurati
     if image.analyzed_vector_parts is None:
         raise ValueError("Image does not have analyzed_vector_parts.")
 
-    if not isinstance(fitting_mode, ImageFittingModes):
+    if not isinstance(fitting_mode, ImageFittingMode):
         raise ValueError("Image fitting mode is not an instance of ImageFittingModes.")
 
     # Getting image's bounding box
@@ -58,13 +58,13 @@ def fit_image_into_bed(image: ProcessedImage, printer_config: PrinterConfigurati
     dy: float = None
 
     match fitting_mode:
-        case ImageFittingModes.INSIDE:
+        case ImageFittingMode.INSIDE:
             dx = margins["left"] + free_width / 2.0
             dy = margins["front"] + free_height / 2.0
-        case ImageFittingModes.BY_WIDTH:
+        case ImageFittingMode.BY_WIDTH:
             dx = margins["left"]
             dy = margins["front"] + free_height / 2.0
-        case ImageFittingModes.BY_HEIGHT:
+        case ImageFittingMode.BY_HEIGHT:
             dx = margins["left"] + free_width / 2.0
             dy = margins["front"]
         case _:
@@ -218,14 +218,14 @@ def get_draw_vector_part_command_sequence(part: AnalyzedVectorPart,
 def convert_path_to_gcode(image: ProcessedImage,
                           printer_config: PrinterConfiguration,
                           path: list[tuple[int, int, int]],
-                          fitting_mode: ImageFittingModes = ImageFittingModes.INSIDE) -> str:
+                          fitting_mode: ImageFittingMode = ImageFittingMode.INSIDE) -> str:
     """
     Converts path to gcode.
     Args:
         image(ProcessedImage): Image.
         printer_config(PrinterConfiguration): Printer configuration.
         path(list[tuple[[int, int, int]]]): Path to be converted into gcode.
-        fitting_mode(ImageFittingModes): Image fitting mode.
+        fitting_mode(ImageFittingMode): Image fitting mode.
 
     Returns:
         str: Gcode in form of string.
