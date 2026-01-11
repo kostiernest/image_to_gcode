@@ -50,6 +50,7 @@ def get_ratio_mm_px(image: NDArray, printer_config: PrinterConfiguration, fittin
 
     return ratio
 
+
 def is_vector_part_closed(v_points: NDArray, tolerance: float = 1e-6) -> bool:
     """
     Controls if the part's polyline is close with given tolerance.
@@ -72,98 +73,98 @@ def is_vector_part_closed(v_points: NDArray, tolerance: float = 1e-6) -> bool:
 
     return False
 
-def get_vector_part_center_point(part: VectorPart, is_closed: bool) -> tuple[float, float]:
-    """
-    Get center point of the vector part.
-    Args:
-        part(VectorPart): Vector part.
-        is_closed(bool): True if the vector part is closed. Otherwise, False.
 
-    Returns:
-        tuple[float, float]: Center point of the vector part.
-
-    """
-
-    # If vector part is not closed we use specif approach to get its center point
-    if not is_closed:
-
-
-
-def analyze_vector_parts(vector_parts: list[VectorPart],
-                         image: NDArray,
-                         printer_config: PrinterConfiguration,
-                         fitting_mode: ImageFittingModes) -> list[AnalyzedVectorPart]:
-    """
-    Analyzes all vector parts and gets info about their length, area, drawing_time and all point in mm.
-    Stores it in the list and then returns it.
-    Args:
-        vector_parts(list[VectorPart]): List of simple vector parts.
-        image(NDArray): Image array.
-        printer_config(PrinterConfiguration): Printer configuration.
-        fitting_mode(ImageFittingModes): Image fitting mode.
-    Raises:
-        ValueError: If image is empty or fitting mode is unsupported.
-        RuntimeError: If for some reason it failed to calculate area of vector part.
-    Returns:
-        list[AnalyzedVectorPart]: List of analyzed vector parts.
-    """
-
-
-
-    # Firstly we get ratio
-    ratio: float = get_ratio_mm_px(image          = image,
-                                   printer_config = printer_config,
-                                   fitting_mode   = fitting_mode)
-
-    # Finding total time it takes printer to raise and lower pen
-    up_down_total_time_s: float = printer_config.lift_up_s + printer_config.lift_down_s
-
-    analyzed_parts: list[AnalyzedVectorPart] = []
-
-    for part in vector_parts:
-        # Getting points in mm
-        points_mm = part.points * ratio
-
-        # Getting length in mm
-        length_mm = part.length_px * ratio
-
-        # Getting bounding box in mm
-        bounding_box_mm: dict[str, tuple[float,float]] = {
-            key: (float(coord[0] * ratio), float(coord[1] * ratio))
-            for key, coord in part.bounding_box.items()}
-
-        # Getting area in mm
-        area_mm: float = 0
-        if part.points.shape[0] >= 3:
-            try:
-                polygon: Polygon = Polygon(part.points)
-                if not polygon.is_empty and polygon.area > 0.0:
-                    area_px_sq: float = float(polygon.area)
-                    area_mm = float(area_px_sq * ratio * ratio)
-            except Exception as e:
-                raise RuntimeError(f"Failed to compute area for part: {type(e).__name__} - {e}")
-
-        # Getting rough prediction of drawing time
-        draw_time_s: float = 0.0
-        if length_mm > 0.0 and printer_config.a_draw_mm_s > 0.0:
-            draw_time_s = float(length_mm / printer_config.a_draw_mm_s + up_down_total_time_s)
-
-        # Deciding if it closed or not
-        is_closed: bool = is_vector_part_closed(part.points)
-
-        # Getting center point of this vector part
-        center_mm: tuple[float, float] = get_vector_part_center_point(part, is_closed)
-
-        analyzed_part: AnalyzedVectorPart = AnalyzedVectorPart(vector_part      = part,
-                                                               points_mm        = points_mm,
-                                                               length_mm        = length_mm,
-                                                               bounding_box_mm  = bounding_box_mm,
-                                                               area_mm          = area_mm,
-                                                               draw_time_s      = draw_time_s,
-                                                               is_closed        = is_closed)
-        analyzed_parts.append(analyzed_part)
-
-    return analyzed_parts
+#def get_vector_part_center_point(part: VectorPart, is_closed: bool) -> tuple[float, float]:
+#    """
+#    Get center point of the vector part.
+#    Args:
+#        part(VectorPart): Vector part.
+#        is_closed(bool): True if the vector part is closed. Otherwise, False.
+#
+#    Returns:
+#        tuple[float, float]: Center point of the vector part.
+#
+#    """
+#
+#    # If vector part is not closed we use specif approach to get its center point
+#    if not is_closed:
+#
+#
+#def analyze_vector_parts(vector_parts: list[VectorPart],
+#                         image: NDArray,
+#                         printer_config: PrinterConfiguration,
+#                         fitting_mode: ImageFittingModes) -> list[AnalyzedVectorPart]:
+#    """
+#    Analyzes all vector parts and gets info about their length, area, drawing_time and all point in mm.
+#    Stores it in the list and then returns it.
+#    Args:
+#        vector_parts(list[VectorPart]): List of simple vector parts.
+#        image(NDArray): Image array.
+#        printer_config(PrinterConfiguration): Printer configuration.
+#        fitting_mode(ImageFittingModes): Image fitting mode.
+#    Raises:
+#        ValueError: If image is empty or fitting mode is unsupported.
+#        RuntimeError: If for some reason it failed to calculate area of vector part.
+#    Returns:
+#        list[AnalyzedVectorPart]: List of analyzed vector parts.
+#    """
+#
+#
+#
+#    # Firstly we get ratio
+#    ratio: float = get_ratio_mm_px(image          = image,
+#                                   printer_config = printer_config,
+#                                   fitting_mode   = fitting_mode)
+#
+#    # Finding total time it takes printer to raise and lower pen
+#    up_down_total_time_s: float = printer_config.lift_up_s + printer_config.lift_down_s
+#
+#    analyzed_parts: list[AnalyzedVectorPart] = []
+#
+#    for part in vector_parts:
+#        # Getting points in mm
+#        points_mm = part.points * ratio
+#
+#        # Getting length in mm
+#        length_mm = part.length_px * ratio
+#
+#        # Getting bounding box in mm
+#        bounding_box_mm: dict[str, tuple[float,float]] = {
+#            key: (float(coord[0] * ratio), float(coord[1] * ratio))
+#            for key, coord in part.bounding_box.items()}
+#
+#        # Getting area in mm
+#        area_mm: float = 0
+#        if part.points.shape[0] >= 3:
+#            try:
+#                polygon: Polygon = Polygon(part.points)
+#                if not polygon.is_empty and polygon.area > 0.0:
+#                    area_px_sq: float = float(polygon.area)
+#                    area_mm = float(area_px_sq * ratio * ratio)
+#            except Exception as e:
+#                raise RuntimeError(f"Failed to compute area for part: {type(e).__name__} - {e}")
+#
+#        # Getting rough prediction of drawing time
+#        draw_time_s: float = 0.0
+#        if length_mm > 0.0 and printer_config.a_draw_mm_s > 0.0:
+#            draw_time_s = float(length_mm / printer_config.a_draw_mm_s + up_down_total_time_s)
+#
+#        # Deciding if it closed or not
+#        is_closed: bool = is_vector_part_closed(part.points)
+#
+#        # Getting center point of this vector part
+#        center_mm: tuple[float, float] = get_vector_part_center_point(part, is_closed)
+#
+#        analyzed_part: AnalyzedVectorPart = AnalyzedVectorPart(vector_part      = part,
+#                                                               points_mm        = points_mm,
+#                                                               length_mm        = length_mm,
+#                                                               bounding_box_mm  = bounding_box_mm,
+#                                                               area_mm          = area_mm,
+#                                                               draw_time_s      = draw_time_s,
+#                                                               is_closed        = is_closed)
+#        analyzed_parts.append(analyzed_part)
+#
+#    return analyzed_parts
 
 
 

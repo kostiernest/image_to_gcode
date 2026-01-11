@@ -2,9 +2,14 @@
 Module for dataclasses of the project.
 """
 from dataclasses import dataclass
+
+import numpy as np
 from numpy import ndarray
 from numpy.typing import NDArray
 from typing import Any
+
+from app.enums import ImageTypes
+
 
 def _is_valid_param(p_name: str,
                     p_value: Any,
@@ -411,7 +416,7 @@ class AnalyzedVectorPart:
     length_mm: float                                     # Length of path in mm
     bounding_box_mm: dict[str, tuple[float, float]]      # Bounding box in mm
     area_mm: float                                       # Area of spot
-    draw_time_s: float                                   # Estimated draw time in seconds
+    draw_time_s: float                                   # Rough estimated draw time in seconds
     is_closed: bool                                      # True if this vector part is closed, otherwise False
     center_mm: tuple[float, float]                       # Center of vector part
     start_point_mm: tuple[float, float]                  # Starting point of polyline
@@ -498,3 +503,116 @@ class AnalyzedVectorPart:
         object.__setattr__(self, "center_mm",        center_mm)
         object.__setattr__(self, "start_point_mm",   start_point_mm)
         object.__setattr__(self, "end_point_mm",     end_point_mm)
+
+
+@dataclass(slots=True, init=False)
+class ProcessedImage:
+    """
+    Data class for processed image data.
+    """
+
+    source_image: NDArray
+    gray_scale_image: NDArray
+    image_type: ImageTypes
+
+
+
+    # Getters
+
+    @property
+    def source_image(self) -> NDArray:
+        """
+        Getter for source image.
+        Returns:
+            NDArray: Source image.
+        """
+        return self.source_image
+
+    @property
+    def gray_scale_image(self) -> NDArray:
+        """
+        Getter for gray scale image.
+        Returns:
+            NDArray: Source image.
+        """
+        return self.gray_scale_image
+
+    @property
+    def image_type(self) -> ImageTypes:
+        """
+        Getter for image type.
+        Returns:
+            ImageTypes: Image type.
+        """
+        return self.image_type
+
+
+    # Setters
+
+    @source_image.setter
+    def source_image(self, source_image: NDArray) -> None:
+        """
+        Setter for source image.
+        Args:
+            source_image(NDArray): Source image.
+
+        Raises:
+            TypeError: If source_image is not an NDArray.
+            ValueError: If source_image is empty.
+
+        Returns:
+            Returns nothing.
+        """
+
+        if not isinstance(source_image, np.ndarray):
+            raise TypeError("Parameter 'source_image' has to be a numpy array.")
+
+        if source_image.size == 0:
+            raise ValueError("Parameter 'source_image' is an empty array.")
+
+        self.source_image = source_image
+
+
+    @gray_scale_image.setter
+    def gray_scale_image(self, gray_scale_image: NDArray) -> None:
+        """
+        Setter for gray scale image.
+        Args:
+            gray_scale_image(NDArray): Gray scale image.
+
+        Raises:
+            TypeError: If gray_scale is not an NDArray.
+            ValueError: If gray_scale is empty, or it does not have only 2 color channels.
+
+        Returns:
+            Returns nothing.
+        """
+
+        if not isinstance(gray_scale_image, np.ndarray):
+            raise TypeError("Parameter 'gray_scale' has to be a numpy array.")
+
+        if gray_scale_image.size == 0:
+            raise ValueError("Parameter 'gray_scale' is an empty array.")
+
+        if gray_scale_image.ndim != 2:
+            raise ValueError("Parameter 'gray_scale' suppose to have only 2 color channels.")
+
+        self.gray_scale_image = gray_scale_image
+
+    @image_type.setter
+    def image_type(self, image_type: ImageTypes) -> None:
+        """
+        Setter for image type.
+        Args:
+            image_type(ImageTypes): Image type.
+
+        Raises:
+            TypeError: If image_type is not an ImageTypes.
+        Returns:
+            Returns nothing.
+        """
+
+        if not isinstance(image_type, ImageTypes):
+            raise TypeError("Parameter 'image_type' has to be a ImageTypes.")
+
+        self.image_type = image_type

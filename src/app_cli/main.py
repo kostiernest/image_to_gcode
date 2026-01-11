@@ -14,17 +14,16 @@ def main() -> None:
         Returns nothing.
     """
 
-    # Setting up logging
-
+    # Main paths
     BASE_DIR: Path = Path(__file__).resolve().parent.parent
     CONF_DIR: Path = BASE_DIR / "app" / "utils"
     PHOTOS_DIR: Path = BASE_DIR.parent / "tests" / "data" / "images"
 
-
+    # Setting up logging
     setup_logging(BASE_DIR / CONF_DIR /  "logger_config.yaml")
 
     printer: Printers = Printers.ENDER_3
-    image_path: Path = PHOTOS_DIR / "vagner_photo.jpg"
+    image_path: Path = PHOTOS_DIR / "g_logo.png"
     dst_path: Path = BASE_DIR.parent
 
     image_to_gcode(image_path       = image_path,

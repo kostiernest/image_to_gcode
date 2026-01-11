@@ -8,11 +8,10 @@ from app.core.image_analyzing import get_image_type_by_heuristics
 from app.core.image_loader import load_image
 from app.core.preprocess import image_to_grayscale, get_fitted_image, get_image_placement, prepare_image_for_vectorization
 from app.core.printer_config import get_configuration
-from app.core.vector_part_analyzing import analyze_vector_parts
 from app.core.vectorization import vectorize_image
 from app.enums import ImageFittingModes, ImageTypes
 from app.enums import Printers
-from app.dt_classes import PrinterConfiguration, FittedImage, VectorPart, AnalyzedVectorPart
+from app.dt_classes import PrinterConfiguration, FittedImage, VectorPart, AnalyzedVectorPart, ProcessedImage
 
 # Logger of module
 logger: Logger = getLogger(__name__)
@@ -27,15 +26,22 @@ def image_to_gcode(image_path: str | PathLike[str],
     # Getting printer configuration according to printer from the parameter
     printer_configuration: PrinterConfiguration = get_configuration(printer)
 
+    # Creating object of ProcessedImage class to store everything
+    processed_image: ProcessedImage = ProcessedImage()
+
     # Getting image and transforming it to grayscale
     image: NDArray = load_image(image_path)
     logger.debug(f"Image from {image_path} successfully loaded.")
-    image = image_to_grayscale(image)
+    processed_image.source_image = image
+
+    gray_scale_image: NDArray = image_to_grayscale(image)
     logger.debug("Image successfully converted to grayscale.")
+    processed_image.gray_scale_image = gray_scale_image
 
     # Deciding what type of image we got
-    image_type: ImageTypes = get_image_type_by_heuristics(image)
+    image_type: ImageTypes = get_image_type_by_heuristics(gray_scale_image)
     logger.debug(f"So, this time we will be working with {image_type.value.lower()}.")
+    processed_image.image_type = image_type
 
     #Preparing image for vectorizing
     image = prepare_image_for_vectorization(image, image_type)

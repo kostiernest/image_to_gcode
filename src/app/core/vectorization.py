@@ -242,7 +242,7 @@ def vectorize_image(image: NDArray, image_type: ImageTypes) -> list[VectorPart]:
     curves = bitmap.trace(turdsize        = v_config.min_size,
                           alphamax        = v_config.max_alpha,
                           opticurve       = v_config.curve_optimization,
-                          opttolerance     = v_config.optimization_tolerance)
+                          opttolerance    = v_config.optimization_tolerance)
 
     if curves is None:
         logger.critical("Potrace didn't find any curves.")

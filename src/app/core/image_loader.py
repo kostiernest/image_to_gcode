@@ -17,6 +17,7 @@ def load_image(image_path: str | PathLike[str]) -> NDArray:
         image_path(str | PathLike[str]): Path to image.
     Raises:
         RuntimeError: If path is invalid or failed to load image.
+        ValueError: If image has wrong resolution.
     Returns:
         NDArray: numpy ndarray of image.
 
@@ -27,6 +28,9 @@ def load_image(image_path: str | PathLike[str]) -> NDArray:
         raise RuntimeError(f"Invalid image path: {image_path}. Path should belong to the image in format ['.png', '.jpg', '.jpeg', '.tiff', '.jfif'].")
 
     img = cv2.imread(str(image_path), cv2.IMREAD_UNCHANGED)
+
+    if img.shape[0] <= 0 or img.shape[0] > 2400 or img.shape[1] <= 0 or img.shape[1] > 3840:
+        raise ValueError("Max image resolution 3840 x 2400")
 
     if img is None:
         raise RuntimeError(f"Failed to load image: {image_path}.")
