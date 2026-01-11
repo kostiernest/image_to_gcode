@@ -4,15 +4,14 @@ The main module for projects api.
 from logging import Logger, getLogger
 from os import PathLike
 from numpy.typing import NDArray
-
 from app.core.image_analyzing import get_image_type_by_heuristics
 from app.core.image_loader import load_image
-from app.core.preprocess import image_to_grayscale, get_fitted_image, get_image_placement, \
-    prepare_image_for_vectorization
+from app.core.preprocess import image_to_grayscale, get_fitted_image, get_image_placement, prepare_image_for_vectorization
 from app.core.printer_config import get_configuration
+from app.core.vectorization import vectorize_image
 from app.enums import ImageFittingModes, ImageTypes
 from src.app.enums import Printers
-from app.dt_classes import PrinterConfiguration, FittedImage
+from app.dt_classes import PrinterConfiguration, FittedImage, VectorPart
 
 # Logger of module
 logger: Logger = getLogger(__name__)
@@ -40,6 +39,10 @@ def image_to_gcode(image_path: str | PathLike[str],
     #Preparing image for vectorizing
     image = prepare_image_for_vectorization(image, image_type)
     logger.debug("Image is prepared for vectorizing.")
+
+    # Vectorizing
+    vector_parts: list[VectorPart] = vectorize_image(image, image_type)
+    logger.debug("Image successfully vectorized.")
 
 
     # Preprocessing image by resizing it and fitting in to the working plane

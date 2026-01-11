@@ -1,5 +1,5 @@
 """
-Module for functions that work directly with printer confiugation.
+Module for functions that work directly with printer configuration.
 """
 from logging import getLogger, Logger
 from pathlib import Path
@@ -9,6 +9,14 @@ from app.dt_classes import PrinterConfiguration
 
 # Logger of module
 logger: Logger = getLogger(__name__)
+
+#Paths
+BASE_DIR: Path = Path(__file__).resolve().parent.parent
+CONF_DIR: Path = BASE_DIR / "config" / "printers"
+CONF_PATHS: dict[Printers, Path] = {Printers.ENDER_3            :  CONF_DIR / "ender_3_preset.yaml",
+                                    Printers.PRUSA_I3_MK3S      :  CONF_DIR / "prusa_i3_mk3s.yaml",
+                                    Printers.ANYCUBIC_I3_MEGA   :  CONF_DIR / "anycubic_i3_mega.yaml",
+                                    Printers.CUSTOM             :  CONF_DIR / "custom_preset.yaml"}
 
 def get_configuration(printer: Printers) -> PrinterConfiguration:
     """
@@ -26,16 +34,10 @@ def get_configuration(printer: Printers) -> PrinterConfiguration:
         PrinterConfiguration: Configuration.
     """
 
-    paths: dict[Printers, Path] = {Printers.ENDER_3: Path("../app/printers/ender_3_preset.yaml"),
-                                   Printers.PRUSA_I3_MK3S: Path("../app/printers/prusa_i3_mk3s.yaml"),
-                                   Printers.ANYCUBIC_I3_MEGA: Path("../app/printers/anycubic_i3_mega.yaml"),
-                                   Printers.CUSTOM: Path("../app/printers/custom_preset.yaml")}
+    conf_path: Path = CONF_PATHS.get(printer, None)
 
-    if printer not in paths.keys():
+    if conf_path is None:
         raise ValueError(f"Cannot get path to configuration preset of {printer.name}.")
-
-    conf_path: Path = paths.get(printer)
-
     try:
         # Reading configuration
         with open(file=conf_path, mode="r", encoding="utf-8") as file:

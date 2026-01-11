@@ -3,5 +3,5 @@ opencv-python
 shapely
 svgwrite
 scipy
-potracer
+pypotrace-windows
 pyyaml

@@ -1,0 +1,12 @@
+%YAML 1.2
+---
+
+min_size: !!int 3                           # Min size of spot in pixels
+max_alpha: !!float 1.0                      # Curves smoothness
+curve_optimization: !!bool True             # Use curves optimization
+optimization_tolerance: !!float 0.3         # Tolerance of optimization
+
+min_path_length_px: !!float 3.0             # Min length
+min_area_px: !!float 2.0                    # Min area
+simplify_epsilon_px: !!float 0.3            # 0 - do not, > 0 - do
+...

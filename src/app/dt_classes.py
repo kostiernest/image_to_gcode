@@ -111,6 +111,7 @@ class PrinterConfiguration:
         object.__setattr__(self,"lift_up_s",                lift_up_s)
         object.__setattr__(self,"lift_down_s",              lift_down_s)
 
+
 @dataclass(slots=True, init=False, frozen=True)
 class FittedImage:
     """
@@ -164,6 +165,199 @@ class FittedImage:
         object.__setattr__(self,"offset",             offset)
 
 
+@dataclass(slots=True, init=False, frozen=True)
+class VectorPart:
+    """
+    Data class to store data about part of vector image.
+    """
+
+    points: NDArray                                 # Points of vector path
+    length_px: float                                # Length of path in pixels
+    parent_id: int | None                           # ID of a parent
+    bounding_box: dict[str, tuple[float, float]]    # Bounding box. Left upper corner. Right upper corner. Left lower corner. Right lower cornet.
+    is_hole: bool                                   # If this vector part is hole.
+
+    def __init__(self,
+                 points: NDArray,
+                 length_px: float,
+                 parent_id: int | None,
+                 bounding_box: dict[str, tuple[float, float]],
+                 is_hole: bool) -> None:
+        """
+        Construct for instance of class VectorPart.
+        Args:
+            points(NDArray): Point of vector path.
+            length_px(float): Length of pixels.
+            parent_id(int | None): ID of a parent.
+            bounding_box(dict[str, tuple[float, float]]): Bounding box. Left upper corner. Right upper corner. Left lower corner. Right lower cornet.
+            is_hole(bool): If this vector part is hole.
+        Raises:
+            TypeError: If any parameters have wrong types.
+            ValueError: If any parameters have unacceptable values.
+        Returns:
+              Returns nothing.
+        """
+
+        # points
+        if not isinstance(points, ndarray):
+            raise TypeError("Parameter 'points' has to be numpy array.")
+
+        # length_px
+        if not isinstance(length_px, float):
+            raise TypeError("Parameter 'length_px' has to be float.")
+
+        if length_px < 0.0:
+            raise ValueError("Value of parameter 'length_px' has be greater than 0.")
+
+        # parent_id
+        if parent_id is not None and not isinstance(parent_id, int):
+            raise TypeError("Parameter 'parent_id' has to be int.")
+
+        if parent_id is not None and parent_id < 0:
+            raise ValueError("Value of parameter 'parent_id' has be greater than 0.")
+
+        # bounding_box
+        if not isinstance(bounding_box, dict):
+            raise TypeError("Parameter 'bounding_box' has to be dict.")
+
+        total_keys: set[str] = {"Right_Upper", "Left_Upper", "Right_Lower", "Left_Lower"}
+
+        if set(bounding_box.keys()) != total_keys:
+            raise ValueError("Wrong keys in 'bounding_box'.")
+
+        if any(not isinstance(value, tuple) or len(value) != 2 for value in bounding_box.values()):
+            raise ValueError("All values in 'bounding_box' has to be tuple with 2 values in it.")
+
+        for t in bounding_box.values():
+            if any(not isinstance(value, float) or value < 0 for value in t):
+                raise ValueError("All values in tuples of bounding box have to be float and bigger than 0.")
+
+        # is_hole
+        if not isinstance(is_hole, bool):
+            raise TypeError("Parameter 'is_hole' has to be bool.")
+
+        object.__setattr__(self,"points",       points)
+        object.__setattr__(self,"length_px",    length_px)
+        object.__setattr__(self,"parent_id",    parent_id)
+        object.__setattr__(self,"bounding_box", bounding_box)
+        object.__setattr__(self,"is_hole",      is_hole)
+
+    @staticmethod
+    def get_bounding_box_from_bounds(min_x: float,
+                                     min_y: float,
+                                     max_x: float,
+                                     max_y: float) -> dict[str, tuple[float, float]]:
+        """
+        Gets you bounding box from bounds.
+        Args:
+            min_x(float): Min x.
+            min_y(float): Min y.
+            max_x(float): Max x.
+            max_y(float): Max y.
+
+        Returns:
+            dict[str, tuple[float, float]]: Bounding box.
+        """
+
+        return {"Right_Upper":  (max_x, min_y),
+                "Left_Upper":   (min_x, min_y),
+                "Right_Lower":  (max_x, max_y),
+                "Left_Lower":   (min_x, max_y)}
 
 
 
+@dataclass(slots=True, init=False, frozen=True)
+class VectorizationConfig:
+    """
+    Data class to store vectorization settings.
+    """
+
+    min_size: int                   # Min size of spot in pixels
+    max_alpha: float                # Curves smoothness
+    curve_optimization: bool        # Use curves optimization
+    optimization_tolerance: float   # Tolerance of optimization
+    min_path_length_px: float       # Min length
+    min_area_px: float              # Min area
+    simplify_epsilon_px: float      # 0 - do not, > 0 - do
+
+    def __init__(self,
+                 min_size: int,
+                 max_alpha: float,
+                 curve_optimization: bool,
+                 optimization_tolerance: float,
+                 min_path_length_px: float,
+                 min_area_px: float,
+                 simplify_epsilon_px: float) -> None:
+        """
+        Constructor for instance of class VectorizationConfig.
+        Args:
+            min_size(int): Min size of spot in pixels.
+            max_alpha(float): Curves smoothness.
+            curve_optimization(bool): Use curves optimization.
+            optimization_tolerance(float): Tolerance of optimization.
+            min_path_length_px(float): Min length.
+            min_area_px(float): Min area.
+            simplify_epsilon_px(float): 0 - do not, > 0 - do.
+
+        Raises:
+            TypeError: If any parameters have wrong types.
+            ValueError: If any parameters have unacceptable values.
+
+        Returns:
+              Returns nothing.
+        """
+
+        # min_size
+        if not isinstance(min_size, int):
+            raise TypeError("Parameter 'min_size' has to be int.")
+
+        if min_size < 0:
+            raise ValueError("Value of parameter 'min_size' has be greater than 0.")
+
+        # max_alpha
+        if not isinstance(max_alpha, float):
+            raise TypeError("Parameter 'max_alpha' has to be float.")
+
+        if max_alpha < 0:
+            raise ValueError("Value of parameter 'max_alpha' has be greater than 0.")
+
+        # curve_optimization
+        if not isinstance(curve_optimization, bool):
+            raise TypeError("Parameter 'curve_optimization' has to be bool.")
+
+        # optimization_tolerance
+        if not isinstance(optimization_tolerance, float):
+            raise TypeError("Parameter 'length_px' has to be float.")
+
+        if optimization_tolerance < 0:
+            raise ValueError("Value of parameter 'optimization_tolerance' has be greater than 0.")
+
+        # min_path_length_px
+        if not isinstance(min_path_length_px, float):
+            raise TypeError("Parameter 'min_path_length_px' has to be float.")
+
+        if min_path_length_px < 0:
+            raise ValueError("Value of parameter 'min_path_length_px' has be greater than 0.")
+
+        # min_area_px
+        if not isinstance(min_area_px, float):
+            raise TypeError("Parameter 'min_area_px' has to be float.")
+
+        if min_area_px < 0:
+            raise ValueError("Value of parameter 'min_area_px' has be greater than 0.")
+
+        # simplify_epsilon_px
+        if not isinstance(simplify_epsilon_px, float):
+            raise TypeError("Parameter 'simplify_epsilon_px' has to be float.")
+
+        if simplify_epsilon_px < 0:
+            raise ValueError("Value of parameter 'simplify_epsilon_px' has be greater than 0.")
+
+
+        object.__setattr__(self,"min_size",                 min_size)
+        object.__setattr__(self,"max_alpha",                max_alpha)
+        object.__setattr__(self,"curve_optimization",       curve_optimization)
+        object.__setattr__(self,"optimization_tolerance",   optimization_tolerance)
+        object.__setattr__(self,"min_path_length_px",       min_path_length_px)
+        object.__setattr__(self,"min_area_px",              min_area_px)
+        object.__setattr__(self,"simplify_epsilon_px",      simplify_epsilon_px)

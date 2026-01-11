@@ -1,9 +1,8 @@
 """
 Module for everything that belongs to analyzing which types of images input image belongs to.
 """
-from logging import Logger, getLogger
-
 import cv2
+from logging import Logger, getLogger
 from numpy import count_nonzero
 from numpy.typing import NDArray
 from app.enums import ImageTypes

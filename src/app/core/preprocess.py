@@ -24,7 +24,7 @@ def image_to_grayscale(image: NDArray) -> NDArray:
     """
 
     if image is None or len(image) == 0:
-        raise ValueError("Image cannot be None")
+        raise ValueError("Image cannot be None.")
 
     # If already grayscale
     if image.ndim == 2:
@@ -224,9 +224,6 @@ def get_image_placement(fitted_image: FittedImage) -> NDArray:
         resized_image[y_image_start : y_image_end, x_image_start : x_image_end]
 
     return new_canvas
-
-
-
 
 
 
