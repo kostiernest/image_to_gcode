@@ -255,7 +255,7 @@ def vectorize_image(bin_image: NDArray, image_type: ImageTypes) -> list[VectorPa
     vector_parts: list[VectorPart] = get_vector_parts_from_curves(curves)
 
     # Deleting first vector part because it covers hole image by default
-    if len(vector_parts) != 0:
+    if len(vector_parts) > 1:
         vector_parts.pop(0)
 
     # Postprocessing

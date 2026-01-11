@@ -6,6 +6,7 @@ from os import PathLike
 from numpy.typing import NDArray
 from app.core.image_analyzing import get_image_type_by_heuristics
 from app.core.image_loader import load_image
+from app.core.path_finding import get_path_tsp, get_path_duration_s
 from app.core.preprocess import image_to_grayscale_u8, binarize_image
 from app.core.vector_part_analyzing import analyze_vector_parts
 from app.core.printer_config import get_configuration
@@ -63,12 +64,18 @@ def image_to_gcode(image_path: str | PathLike[str],
     processed_image.analyzed_vector_parts = analyzed_vector_parts
 
     # Getting additional about processed image
-    total_area_size: float = processed_image.get_ink_total_area()
+    total_ink_area: float = processed_image.get_ink_total_area()
     estimated_draw_time: float = processed_image.get_rough_draw_time_estimation(printer_configuration)
 
+    processed_image.total_ink_area_mm2 = total_ink_area
+    processed_image.draw_time_s = estimated_draw_time
 
+    # Displaying ProcessedImage data before pathfinding stage
+    logger.info(processed_image.__str__())
 
-
+    # Finding the best path possible
+    path: list[tuple[int, int, int]] = get_path_tsp(processed_image, (0.0, 0.0))
+    print(get_path_duration_s(processed_image, printer_configuration, path, (0.0, 0.0))/ 60)
 
 
 

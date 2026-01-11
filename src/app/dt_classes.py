@@ -560,6 +560,29 @@ class ProcessedImage:
 
         return total_draw_time
 
+
+    def __str__(self) -> str:
+        """
+        Gets some data about ProcessedImage.
+        Returns:
+            ValueError: If any of values from {image_type, analyzed_vector_parts, total_ink_area_mm2, draw_time_s} is not present.
+
+        Returns:
+            str: Data about ProcessedImage.
+
+        """
+        if (self.image_type is None
+            or self.analyzed_vector_parts is None
+            or self.total_ink_area_mm2 is None
+            or self.draw_time_s is None):
+            raise ValueError("Image suppose to have values for image_type, analyzed_vector_parts, total_ink_area_mm2, draw_time_s.")
+
+        return (f"\nProcessed Image Data:\n"
+                f"Image type: {self.image_type.value}\n"
+                f"Vector Parts total num: {len(self.analyzed_vector_parts)}\n"
+                f"Total inked area: {round(self.total_ink_area_mm2, 2)} mm^2\n"
+                f"Roughly estimated total draw time: {round(self.draw_time_s, 2)} seconds / {round(self.draw_time_s / 60, 2)} minutes")
+
     # Getters
 
     @property

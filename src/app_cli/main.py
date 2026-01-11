@@ -22,8 +22,8 @@ def main() -> None:
     # Setting up logging
     setup_logging(BASE_DIR / CONF_DIR /  "logger_config.yaml")
 
-    printer: Printers = Printers.ENDER_3
-    image_path: Path = PHOTOS_DIR / "vagner_photo.jpg"
+    printer: Printers = Printers.PRUSA_I3_MK3S
+    image_path: Path = PHOTOS_DIR / "photo_2.jpg"
     dst_path: Path = BASE_DIR.parent
 
     image_to_gcode(image_path       = image_path,
