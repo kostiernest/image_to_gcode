@@ -23,7 +23,7 @@ def main() -> None:
     setup_logging(BASE_DIR / CONF_DIR /  "logger_config.yaml")
 
     printer: Printers = Printers.ENDER_3
-    image_path: Path = PHOTOS_DIR / "g_logo.png"
+    image_path: Path = PHOTOS_DIR / "vagner_photo.jpg"
     dst_path: Path = BASE_DIR.parent
 
     image_to_gcode(image_path       = image_path,

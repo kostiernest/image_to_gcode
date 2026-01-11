@@ -236,7 +236,7 @@ def vectorize_image(image: NDArray, image_type: ImageTypes) -> list[VectorPart]:
     # Getting vectorization config
     v_config: VectorizationConfig = get_vectorization_config(image_type)
 
-    bitmap_arr = (image > 0).astype(uint32, copy=False)
+    bitmap_arr = (image == 0).astype(uint32, copy=False)
     bitmap = Bitmap(bitmap_arr)
 
     curves = bitmap.trace(turdsize        = v_config.min_size,

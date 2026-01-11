@@ -6,7 +6,8 @@ from os import PathLike
 from numpy.typing import NDArray
 from app.core.image_analyzing import get_image_type_by_heuristics
 from app.core.image_loader import load_image
-from app.core.preprocess import image_to_grayscale, get_fitted_image, get_image_placement, prepare_image_for_vectorization
+from app.core.preprocess import image_to_grayscale_u8, get_fitted_image, get_image_placement, \
+    prepare_image_for_binarization, binarize_image
 from app.core.printer_config import get_configuration
 from app.core.vectorization import vectorize_image
 from app.enums import ImageFittingModes, ImageTypes
@@ -34,7 +35,7 @@ def image_to_gcode(image_path: str | PathLike[str],
     logger.debug(f"Image from {image_path} successfully loaded.")
     processed_image.source_image = image
 
-    gray_scale_image: NDArray = image_to_grayscale(image)
+    gray_scale_image: NDArray = image_to_grayscale_u8(image)
     logger.debug("Image successfully converted to grayscale.")
     processed_image.gray_scale_image = gray_scale_image
 
@@ -43,9 +44,10 @@ def image_to_gcode(image_path: str | PathLike[str],
     logger.debug(f"So, this time we will be working with {image_type.value.lower()}.")
     processed_image.image_type = image_type
 
-    #Preparing image for vectorizing
-    image = prepare_image_for_vectorization(image, image_type)
-    logger.debug("Image is prepared for vectorizing.")
+    # To vectorize image we firstly need to binarize image
+    bin_image: NDArray = binarize_image(image, image_type)
+    logger.debug("Image is binarized.")
+    processed_image.binary_image = bin_image
 
     # Vectorizing
     vector_parts: list[VectorPart] = vectorize_image(image, image_type)

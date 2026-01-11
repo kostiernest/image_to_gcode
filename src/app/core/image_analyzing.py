@@ -4,6 +4,7 @@ Module for everything that belongs to analyzing which types of images input imag
 import cv2
 from logging import Logger, getLogger
 from numpy import count_nonzero, maximum, uint8, where, median
+from skimage.measure import shannon_entropy
 from numpy.typing import NDArray
 from app.enums import ImageTypes
 
@@ -23,6 +24,9 @@ def is_document(image: NDArray) -> bool:
 
     if image.size == 0:
         return False
+
+    if image.dtype != uint8:
+        image = image.astype(uint8)
 
     blurred_image: NDArray = cv2.medianBlur(image, 3)
 
@@ -56,6 +60,11 @@ def is_document(image: NDArray) -> bool:
 
     # If percentage of inked is too small or too high
     if ink_percentage < 0.01 or ink_percentage > 0.80:
+        return False
+
+    # Getting Shannon's entropy
+    entropy: float = float(shannon_entropy(image[y0:y1, x0:x1], base=2))
+    if entropy > 4.5:
         return False
 
     roi_px_num: int = roi_h * roi_w
@@ -106,7 +115,7 @@ def is_document(image: NDArray) -> bool:
     results_score += 1 if char_abs >= 15 else 0
     results_score += 1 if (0.02 <= ink_percentage <= 0.45) else 0
 
-    return results_score >= 3
+    return results_score > 3
 
 
 def get_image_type_by_heuristics(image: NDArray) -> ImageTypes:
@@ -125,6 +134,9 @@ def get_image_type_by_heuristics(image: NDArray) -> ImageTypes:
     # Validation of parameters
     if image.size == 0:
         raise ValueError("Empty image.")
+
+    if image.dtype != uint8:
+        image = image.astype(uint8)
 
     # Special case for text
     if is_document(image):

@@ -77,11 +77,11 @@ def _is_valid_tuple(p_name: str,
     if any(not isinstance(value, c_type) for value in t):
         raise TypeError(f"Values inside of '{p_name}' has to be {c_type.__name__}.")
 
-    if min_value:
+    if min_value is not None:
         if any(value < min_value for value in t):
             raise ValueError(f"Values inside of '{p_name}' suppose to be greater than {min_value}")
 
-    if max_value:
+    if max_value is not None:
         if any(value > min_value for value in t):
             raise ValueError(f"Values inside of '{p_name}' suppose to be lower than {max_value}")
 
@@ -511,9 +511,11 @@ class ProcessedImage:
     Data class for processed image data.
     """
 
-    source_image: NDArray
-    gray_scale_image: NDArray
-    image_type: ImageTypes
+    _source_image: NDArray
+    _gray_scale_image: NDArray
+    _binary_image: NDArray
+    _image_type: ImageTypes
+
 
 
 
@@ -526,7 +528,8 @@ class ProcessedImage:
         Returns:
             NDArray: Source image.
         """
-        return self.source_image
+        return self._source_image
+
 
     @property
     def gray_scale_image(self) -> NDArray:
@@ -535,7 +538,18 @@ class ProcessedImage:
         Returns:
             NDArray: Source image.
         """
-        return self.gray_scale_image
+        return self._gray_scale_image
+
+
+    @property
+    def binary_image(self) -> NDArray:
+        """
+        Getter for binary image.
+        Returns:
+            NDArray: Source image.
+        """
+        return self._binary_image
+
 
     @property
     def image_type(self) -> ImageTypes:
@@ -544,7 +558,7 @@ class ProcessedImage:
         Returns:
             ImageTypes: Image type.
         """
-        return self.image_type
+        return self._image_type
 
 
     # Setters
@@ -570,7 +584,7 @@ class ProcessedImage:
         if source_image.size == 0:
             raise ValueError("Parameter 'source_image' is an empty array.")
 
-        self.source_image = source_image
+        self._source_image = source_image
 
 
     @gray_scale_image.setter
@@ -597,7 +611,35 @@ class ProcessedImage:
         if gray_scale_image.ndim != 2:
             raise ValueError("Parameter 'gray_scale' suppose to have only 2 color channels.")
 
-        self.gray_scale_image = gray_scale_image
+        self._gray_scale_image = gray_scale_image
+
+
+    @binary_image.setter
+    def binary_image(self, binary_image: NDArray) -> None:
+        """
+        Setter for binary image.
+        Args:
+            binary_image(NDArray): Binary image.
+
+        Raises:
+            TypeError: If binary is not an NDArray.
+            ValueError: If binary is empty, or it does not have only 2 color channels.
+
+        Returns:
+            Returns nothing.
+        """
+
+        if not isinstance(binary_image, np.ndarray):
+            raise TypeError("Parameter 'binary_image' has to be a numpy array.")
+
+        if binary_image.size == 0:
+            raise ValueError("Parameter 'binary_image' is an empty array.")
+
+        if binary_image.ndim != 2:
+            raise ValueError("Parameter 'binary_image' suppose to have only 2 color channels.")
+
+        self._binary_image = binary_image
+
 
     @image_type.setter
     def image_type(self, image_type: ImageTypes) -> None:
@@ -615,4 +657,4 @@ class ProcessedImage:
         if not isinstance(image_type, ImageTypes):
             raise TypeError("Parameter 'image_type' has to be a ImageTypes.")
 
-        self.image_type = image_type
+        self._image_type = image_type

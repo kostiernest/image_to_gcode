@@ -3,5 +3,6 @@ opencv-python==4.10.0.84
 shapely
 svgwrite
 scipy
+scikit-image
 pypotrace-windows
 pyyaml
